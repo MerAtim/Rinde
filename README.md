@@ -137,7 +137,7 @@ Las fases del roadmap están completas. Lo que podría venir después está en e
 
 * **Backend:** Python 3.15, FastAPI, SQLAlchemy 2 con mapeo imperativo, Alembic, Pydantic v2, PostgreSQL 18, uv.
 * **Frontend:** React 19, TypeScript, Vite, TanStack Query, React Aria, Chart.js, react-i18next.
-* **Infraestructura:** Docker Compose y GitHub Actions.
+* **Infraestructura:** Docker Compose y GitHub Actions; en producción, Cloudflare Workers, Render y Neon ([ADR-0005](docs/adr/0005-hosting-gratuito.md)).
 
 ## Cómo correrlo
 
