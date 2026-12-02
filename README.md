@@ -137,7 +137,7 @@ Las fases del roadmap están completas. Lo que podría venir después está en e
 
 * **Backend:** Python 3.15, FastAPI, SQLAlchemy 2 con mapeo imperativo, Alembic, Pydantic v2, PostgreSQL 18, uv.
 * **Frontend:** React 19, TypeScript, Vite, TanStack Query, React Aria, Chart.js, react-i18next.
-* **Infraestructura:** Docker Compose y GitHub Actions.
+* **Infraestructura:** Docker Compose y GitHub Actions; en producción, Cloudflare Workers, Render y Neon ([ADR-0005](docs/adr/0005-hosting-gratuito.md)).
 
 ## Cómo correrlo
 
@@ -264,11 +264,20 @@ Cuando una vulnerabilidad está en una dependencia transitiva y el paquete que l
 trae todavía no admite la versión corregida, se fuerza con `overrides` en
 `frontend/package.json`, acotado al rango vulnerable. Overrides vigentes:
 
-* `minimatch` 10.x a `^11.0.5` por
-  [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249).
+* `minimatch` 10.x a `^11.0.10` por
+  [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) y,
+  desde la 11.0.10, por
+  [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) y
+  [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75).
   ESLint ya pide `^11`; typescript-eslint todavía pide `^10`, y el lint, los
   tipos y los tests pasan con la 11. Se quita cuando typescript-eslint acepte
   `^11`.
+* `ws` 8.x anterior a la 8.23 a `^8.23.1` por
+  [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+  La trae miniflare, que wrangler usa para el servidor local del Worker, y la fija
+  en 8.21.0 exacto hasta su última versión. Es un cambio menor de ws. Se quita
+  cuando miniflare pida una versión corregida.
 
 Los PR de Dependabot que suben una versión de parche se integran solos cuando la
 CI da verde ([ADR-0015](docs/adr/0015-auto-merge-de-dependabot.md)). Quedan
