@@ -88,3 +88,13 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # La versión mayor de PostgreSQL tiene que ser la misma que la de Neon en
+      # producción (ADR-0005), y está también en ci.yml y respaldo.yml. Cambiarla
+      # solo en el compose haría correr los tests contra una versión que producción
+      # no tiene, y un pg_dump más nuevo puede dejar copias que no restauran en la
+      # base de producción. El salto se hace a propósito, en Neon y en todos los
+      # archivos a la vez. Los parches y el digest se siguen proponiendo.
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
