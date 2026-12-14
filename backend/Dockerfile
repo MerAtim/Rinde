@@ -5,7 +5,7 @@
 # resultado no es byte a byte reproducible. Es a propósito: la imagen oficial de
 # Python se reconstruye más lento de lo que Debian publica parches, y preferimos
 # una imagen parcheada antes que una reproducible con CVE conocidos.
-FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 # Etapa 1: instala las dependencias en un entorno virtual.
 FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS builder
