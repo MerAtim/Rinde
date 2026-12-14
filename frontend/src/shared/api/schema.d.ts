@@ -1031,6 +1031,7 @@ export interface components {
     Body_create_import_api_imports_post: {
       /**
        * File
+       * Format: binary
        * @description CSV o PDF, hasta 1 MB, 2.000 líneas y 20 páginas
        */
       file: string;
