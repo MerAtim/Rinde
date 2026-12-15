@@ -73,16 +73,27 @@ DELETE FROM users WHERE id IN (SELECT user_id FROM account_deletions);
 
 `bajas.csv` sale de la base de origen con `\copy account_deletions TO 'bajas.csv' CSV`. Tiene solo identificadores y fechas, sin datos personales.
 
-### 5. Verificar y cambiar
+### 5. Dar los permisos de la API
+
+La copia viaja sin permisos (`--no-acl`), así que `rinde_api`, el rol de la API, todavía no puede leer la base restaurada ([ADR-0037](adr/0037-rol-de-la-base-para-la-api.md)). Desde `backend/`, con la URL del dueño de la base nueva:
+
+```bash
+RINDE_MIGRATIONS_DATABASE_URL='postgresql+psycopg://<dueño>:<contraseña>@<host>/<base>?sslmode=require' \
+  uv run python -m rinde.database_access
+```
+
+En Neon los roles son de cada rama: si la base nueva está en la misma rama, `rinde_api` ya existe y conserva su contraseña. Si está en otro proyecto o en otra rama sin ese rol, el comando lo crea sin ingreso, y hay que seguir los pasos 3 y 4 de la puesta en marcha del ADR-0037 (resetear la contraseña en Neon y habilitar el ingreso).
+
+### 6. Verificar y cambiar
 
 * `SELECT version_num FROM alembic_version` da la misma migración que dice el log del workflow para esa copia.
 * Se entra a la app con una cuenta conocida y se ven sus movimientos.
 
-Si está bien, se cambia `RINDE_DATABASE_URL` en Render y en el entorno `produccion` de GitHub por la URL de la base restaurada, y se vuelve a desplegar.
+Si está bien, se cambian las URLs por las de la base restaurada: `RINDE_DATABASE_URL` (con `rinde_api`) en Render y en el entorno `produccion` de GitHub, y `RINDE_MIGRATIONS_DATABASE_URL` (con el dueño) en ese mismo entorno. Después se vuelve a desplegar.
 
 ## Ensayos
 
-Se ensaya la restauración completa, pasos 1 a 5 contra una base descartable, al menos una vez por trimestre y cada vez que cambia la clave.
+Se ensaya la restauración completa, pasos 1 a 6 contra una base descartable, al menos una vez por trimestre y cada vez que cambia la clave.
 
 | Fecha | Copia usada | Resultado |
 | --- | --- | --- |

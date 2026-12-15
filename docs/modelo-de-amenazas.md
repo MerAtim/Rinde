@@ -133,6 +133,7 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | --- | --- | --- | --- |
 | T | Datos inconsistentes por un error del código | Restricciones en la base (FK, CHECK, UNIQUE) y operaciones de varias filas en una transacción | migraciones en `backend/migrations` |
 | I | Tráfico interceptado | Neon exige TLS en toda conexión | documentación de Neon |
+| E | Una inyección SQL o el secreto de la API cambian el esquema o apagan la auditoría | La API se conecta con `rinde_api`, que solo lee y escribe filas, sin `UPDATE` ni `DELETE` en la auditoría; las migraciones usan otro rol, cuyo secreto Render no tiene; cada despliegue vuelve a aplicar esos permisos y frena si el rol tiene atributos de administración | [ADR-0037](adr/0037-rol-de-la-base-para-la-api.md), `backend/tests/integration/test_database_access.py`, toda la suite de integración corre con ese rol |
 | D | Pérdida de la base | Respaldo diario fuera de Neon, cifrado con una clave pública, restaurado en una base vacía antes de guardarse; ensayo de restauración cada tres meses | [ADR-0033](adr/0033-respaldos-de-la-base.md), [docs/respaldos.md](respaldos.md) |
 
 ### CI/CD y cadena de suministro
@@ -151,14 +152,13 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 
 Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerraría.
 
-1. **La API usa el mismo rol de la base que las migraciones.** El CD corre `alembic upgrade head` con `RINDE_DATABASE_URL`, el mismo secreto que usa la API. Ese rol puede cambiar el esquema y hasta borrar los triggers que hacen append-only la auditoría, así que una inyección SQL o un robo de ese secreto alcanzarían más de lo necesario. **Lo cierra:** un rol solo para migraciones y otro para la API, con permisos de lectura y escritura sobre las tablas y nada más.
-2. **No hay alertas.** El registro de seguridad existe, pero alguien tiene que mirarlo, y Render lo guarda 7 días en el plan gratuito ([ADR-0035](adr/0035-registro-de-eventos-de-seguridad.md)). **Lo cierra:** reenviar el registro a un recolector con reglas de alerta.
-3. **La contraseña es el único factor.** NIST lo admite con 15 caracteres, la consulta de filtradas y el límite de intentos, que están. **Lo cierra:** TOTP opcional, que es el próximo ítem del roadmap.
-4. **Sin límite de pedidos para quien ya tiene sesión.** Una cuenta propia puede pedir mucho. Los topes de cuerpo y de PDF acotan lo más caro, y Cloudflare filtra el volumen. **Lo cierra:** un límite por usuario en los endpoints costosos.
-5. **Si Pwned Passwords no responde, se omite el control** y queda en el registro. Se prefiere no frenar un registro por un tercero; la contraseña igual cumple los 15 caracteres. **Lo cierra:** nada por ahora, es una decisión.
-6. **Una sola instancia gratuita en Render.** Un ataque de volumen que pase Cloudflare la satura ([ADR-0005](adr/0005-hosting-gratuito.md)). Para que no se duerma, el Worker la llama cada 10 minutos, lo que depende de que Render siga admitiendo ese uso del plan gratuito; si su borde vuelve a pedir un desafío, la app queda sin servicio hasta que se levante ([ADR-0036](adr/0036-mantener-despierta-la-api.md)). Se acepta porque Rinde no mueve dinero. **Lo cierra:** una instancia paga.
-7. **Sin SBOM ni firma de las imágenes.** Las imágenes se escanean, pero no se publica la lista de componentes ni se firma lo que se despliega. **Lo cierra:** generar el SBOM en el CD y firmar con Sigstore.
-8. **La clave privada de los respaldos depende de una sola persona.** Está en su gestor de contraseñas. Si la pierde, los respaldos no se abren. **Lo cierra:** una segunda copia offline, guardada en otro lugar.
+1. **No hay alertas.** El registro de seguridad existe, pero alguien tiene que mirarlo, y Render lo guarda 7 días en el plan gratuito ([ADR-0035](adr/0035-registro-de-eventos-de-seguridad.md)). **Lo cierra:** reenviar el registro a un recolector con reglas de alerta.
+2. **La contraseña es el único factor.** NIST lo admite con 15 caracteres, la consulta de filtradas y el límite de intentos, que están. **Lo cierra:** TOTP opcional, que es el próximo ítem del roadmap.
+3. **Sin límite de pedidos para quien ya tiene sesión.** Una cuenta propia puede pedir mucho. Los topes de cuerpo y de PDF acotan lo más caro, y Cloudflare filtra el volumen. **Lo cierra:** un límite por usuario en los endpoints costosos.
+4. **Si Pwned Passwords no responde, se omite el control** y queda en el registro. Se prefiere no frenar un registro por un tercero; la contraseña igual cumple los 15 caracteres. **Lo cierra:** nada por ahora, es una decisión.
+5. **Una sola instancia gratuita en Render.** Un ataque de volumen que pase Cloudflare la satura ([ADR-0005](adr/0005-hosting-gratuito.md)). Para que no se duerma, el Worker la llama cada 10 minutos, lo que depende de que Render siga admitiendo ese uso del plan gratuito; si su borde vuelve a pedir un desafío, la app queda sin servicio hasta que se levante ([ADR-0036](adr/0036-mantener-despierta-la-api.md)). Se acepta porque Rinde no mueve dinero. **Lo cierra:** una instancia paga.
+6. **Sin SBOM ni firma de las imágenes.** Las imágenes se escanean, pero no se publica la lista de componentes ni se firma lo que se despliega. **Lo cierra:** generar el SBOM en el CD y firmar con Sigstore.
+7. **La clave privada de los respaldos depende de una sola persona.** Está en su gestor de contraseñas. Si la pierde, los respaldos no se abren. **Lo cierra:** una segunda copia offline, guardada en otro lugar.
 
 ## Cómo sabemos que funciona
 

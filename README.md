@@ -144,9 +144,11 @@ Las fases del roadmap están completas. Lo que podría venir después está en e
 Requisito: Docker. Para desarrollar sin contenedores hacen falta además [uv](https://docs.astral.sh/uv/) y Node 22.
 
 ```bash
-cp .env.example .env   # completar POSTGRES_PASSWORD
+cp .env.example .env   # completar POSTGRES_PASSWORD y POSTGRES_API_PASSWORD
 docker compose up --build
 ```
+
+Son dos contraseñas porque son dos roles de la base ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md)): `rinde`, dueño del esquema, que solo usan las migraciones, y `rinde_api`, con el que corre la API y que solo lee y escribe filas. El servicio `migrate` crea `rinde_api` y le da sus permisos en cada arranque. Si ya tenías un `.env` de antes, agregale `POSTGRES_API_PASSWORD`: sin ella, el compose avisa y no arranca.
 
 La aplicación queda en http://localhost:8080 y el estado de la API en http://localhost:8080/api/health/ready. Si el puerto 8080 está ocupado, definí otro en `RINDE_WEB_PORT` dentro de `.env`.
 
@@ -160,6 +162,8 @@ La aplicación queda en http://localhost:8080 y el estado de la API en http://lo
 ## En producción
 
 Se publica automáticamente al integrar en `main` ([ADR-0005](docs/adr/0005-hosting-gratuito.md)): frontend en Cloudflare Workers, API en Render y PostgreSQL en Neon, todo en planes gratuitos. La imagen que se despliega es la misma que pasó el escaneo de vulnerabilidades.
+
+La API se conecta a Neon con `rinde_api`, un rol que lee y escribe filas y nada más: no puede cambiar tablas ni tocar la auditoría. Las migraciones corren aparte, con el dueño del esquema (`RINDE_MIGRATIONS_DATABASE_URL`, que Render no tiene), y en cada despliegue se vuelven a aplicar los permisos de `rinde_api` ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md), que explica también cómo ponerlo en marcha y rotar la contraseña).
 
 Neon Free guarda solo 6 horas de historia, así que la base se respalda todos los días por fuera: la copia se prueba restaurándola, se cifra con una clave pública cuya privada no está en GitHub y se guarda 90 días ([ADR-0033](docs/adr/0033-respaldos-de-la-base.md), [cómo restaurar](docs/respaldos.md)).
 
@@ -234,8 +238,11 @@ con `docker compose up`:
 
 ```bash
 docker compose --profile test up --detach --wait test-db
-export RINDE_DATABASE_URL=postgresql+psycopg://rinde:solo_para_tests@127.0.0.1:55432/rinde_test
+export RINDE_MIGRATIONS_DATABASE_URL=postgresql+psycopg://rinde:solo_para_tests@127.0.0.1:55432/rinde_test
+export RINDE_DATABASE_URL=postgresql+psycopg://rinde_api:solo_para_tests_api@127.0.0.1:55432/rinde_test
 ```
+
+Son dos roles, como en producción ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md)): las migraciones corren con el dueño y los tests con `rinde_api`, que crea el chequeo de migraciones con la contraseña de esa URL. Así, si la API necesita un permiso que no tiene, falla acá y no en producción. Por eso el chequeo de migraciones va antes que los tests.
 
 En Windows va `127.0.0.1` y no `localhost`: `localhost` resuelve primero a IPv6 y
 el puerto se publica solo en IPv4, así que la conexión no falla, se cuelga.
