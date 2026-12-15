@@ -50,7 +50,9 @@ services:
       POSTGRES_USER: rinde
       POSTGRES_PASSWORD: solo_para_tests
     ports:
-      - "127.0.0.1:55432:5432"
+      # Configurable porque Windows reserva rangos de puertos para Hyper-V y
+      # WinNAT, y el 55432 puede caer en uno.
+      - "127.0.0.1:${RINDE_TEST_DB_PORT:-55432}:5432"
     volumes:
       - pgdata-test:/var/lib/postgresql
     healthcheck:

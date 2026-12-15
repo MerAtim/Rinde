@@ -247,6 +247,14 @@ Son dos roles, como en producción ([ADR-0037](docs/adr/0037-rol-de-la-base-para
 En Windows va `127.0.0.1` y no `localhost`: `localhost` resuelve primero a IPv6 y
 el puerto se publica solo en IPv4, así que la conexión no falla, se cuelga.
 
+Si la base de tests no arranca con un error de puerto ("access permissions" o
+"address already in use"), puede ser que Windows tenga reservado el 55432 para
+Hyper-V o WinNAT. Los rangos reservados se ven con
+`netsh interface ipv4 show excludedportrange protocol=tcp`. Se elige otro con
+`RINDE_TEST_DB_PORT` en `.env`, por ejemplo `RINDE_TEST_DB_PORT=54432`, y se usa
+el mismo puerto en las dos URL. Si falta una URL, `scripts/check-backend.sh`
+muestra el ejemplo ya con el puerto de `.env`.
+
 Sin base se puede seguir con `RINDE_SKIP_DB_CHECKS=1`: se omiten el chequeo de
 migraciones y los tests de integración, y **la cobertura no se compara contra el
 mínimo**, porque sin esos tests el número no sería comparable. La CI siempre
