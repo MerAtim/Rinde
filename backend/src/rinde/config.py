@@ -39,10 +39,7 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _require_psycopg_driver(cls, value: SecretStr) -> SecretStr:
-        if not value.get_secret_value().startswith(_DATABASE_DRIVER):
-            msg = f"RINDE_DATABASE_URL debe usar el driver {_DATABASE_DRIVER}"
-            raise ValueError(msg)
-        return value
+        return _require_psycopg_driver(value, "RINDE_DATABASE_URL")
 
     @field_validator("origin_secret")
     @classmethod
@@ -73,6 +70,31 @@ class Settings(BaseSettings):
     @property
     def origin_secrets(self) -> tuple[str, ...]:
         return _split(self.origin_secret) if self.origin_secret is not None else ()
+
+
+class MigrationSettings(BaseSettings):
+    """Conexión con el rol dueño del esquema, que cambia tablas y da permisos (ADR-0037).
+
+    La usan solo Alembic y `rinde.database_access`. La API no la lee: corre con
+    `RINDE_DATABASE_URL`, un rol que solo lee y escribe filas. Sin esta variable,
+    las migraciones no arrancan; no toman la de la API en su lugar.
+    """
+
+    model_config = SettingsConfigDict(env_prefix="RINDE_", env_file=".env", extra="ignore")
+
+    migrations_database_url: SecretStr
+
+    @field_validator("migrations_database_url")
+    @classmethod
+    def _require_psycopg_driver(cls, value: SecretStr) -> SecretStr:
+        return _require_psycopg_driver(value, "RINDE_MIGRATIONS_DATABASE_URL")
+
+
+def _require_psycopg_driver(value: SecretStr, variable: str) -> SecretStr:
+    if not value.get_secret_value().startswith(_DATABASE_DRIVER):
+        msg = f"{variable} debe usar el driver {_DATABASE_DRIVER}"
+        raise ValueError(msg)
+    return value
 
 
 def _split(value: SecretStr) -> tuple[str, ...]:

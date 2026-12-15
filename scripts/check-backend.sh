@@ -24,19 +24,26 @@ layers() { uv run lint-imports; }
 # Varios chequeos necesitan un PostgreSQL de verdad. Se deniega por defecto y se
 # permite por excepción explícita, en vez de devolver un verde que no significa
 # nada. Devuelve 0 si hay base, 1 si se permitió seguir sin ella, y corta si no.
+#
+# Son dos conexiones a la misma base (ADR-0037): la del dueño del esquema, para
+# las migraciones, y la de rinde_api, con la que corren los tests, igual que la
+# API. Así un permiso que falte se ve acá y no en producción.
 _needs_database() {
-  if [[ -n "${RINDE_DATABASE_URL:-}" ]]; then
+  if [[ -n "${RINDE_DATABASE_URL:-}" && -n "${RINDE_MIGRATIONS_DATABASE_URL:-}" ]]; then
     return 0
   fi
   if [[ "${RINDE_SKIP_DB_CHECKS:-}" == "1" ]]; then
     return 1
   fi
   {
-    echo "Falta RINDE_DATABASE_URL: este chequeo necesita una base de datos real."
+    echo "Falta RINDE_DATABASE_URL o RINDE_MIGRATIONS_DATABASE_URL: este chequeo necesita"
+    echo "una base de datos real."
     echo "  * Levantá la base de tests:"
     echo "      docker compose --profile test up --detach --wait test-db"
-    echo "  * Y exportá (con 127.0.0.1, no localhost):"
-    echo "      export RINDE_DATABASE_URL=postgresql+psycopg://rinde:solo_para_tests@127.0.0.1:55432/rinde_test"
+    echo "  * Y exportá las dos (con 127.0.0.1, no localhost):"
+    echo "      export RINDE_MIGRATIONS_DATABASE_URL=postgresql+psycopg://rinde:solo_para_tests@127.0.0.1:55432/rinde_test"
+    echo "      export RINDE_DATABASE_URL=postgresql+psycopg://rinde_api:solo_para_tests_api@127.0.0.1:55432/rinde_test"
+    echo "    El rol rinde_api lo crea el chequeo de migraciones, con esa contraseña."
     echo "    En Windows, localhost resuelve primero a IPv6 y el puerto se publica solo"
     echo "    en IPv4: con localhost la conexion no falla, se cuelga."
     echo "  * Para omitirlo a sabiendas: RINDE_SKIP_DB_CHECKS=1"
@@ -45,7 +52,8 @@ _needs_database() {
 }
 
 # `alembic check` compara el modelo con una base real: sin base no hay nada que
-# comparar.
+# comparar. Después se aplican los permisos del rol de la API, como en el
+# despliegue: los tests, que corren después, los necesitan.
 migrations() {
   if ! _needs_database; then
     echo "Aviso: sin base de datos se omite el chequeo de migraciones. Lo verifica la CI." >&2
@@ -53,6 +61,7 @@ migrations() {
   fi
   uv run alembic upgrade head
   uv run alembic check
+  uv run python -m rinde.database_access --set-password
 }
 
 # Los tests de integración son los que cubren los repositorios. Sin base no

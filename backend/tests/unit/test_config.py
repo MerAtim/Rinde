@@ -1,7 +1,7 @@
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from rinde.config import Settings, get_settings
+from rinde.config import MigrationSettings, Settings, get_settings
 
 SECRET_URL = "postgresql+psycopg://rinde:super-secreta@localhost:5432/rinde"
 
@@ -9,6 +9,20 @@ SECRET_URL = "postgresql+psycopg://rinde:super-secreta@localhost:5432/rinde"
 def test_rejects_database_url_without_psycopg_driver() -> None:
     with pytest.raises(ValidationError, match="postgresql\\+psycopg://"):
         Settings(database_url=SecretStr("postgresql://rinde@localhost/rinde"))
+
+
+def test_migrations_url_requires_psycopg_driver() -> None:
+    with pytest.raises(ValidationError, match="RINDE_MIGRATIONS_DATABASE_URL"):
+        MigrationSettings(migrations_database_url=SecretStr("postgresql://rinde@localhost/rinde"))
+
+
+def test_migrations_never_fall_back_to_the_api_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0037: sin su propia conexión, las migraciones no arrancan."""
+    monkeypatch.setenv("RINDE_DATABASE_URL", SECRET_URL)
+    monkeypatch.delenv("RINDE_MIGRATIONS_DATABASE_URL", raising=False)
+
+    with pytest.raises(ValidationError, match="migrations_database_url"):
+        MigrationSettings(_env_file=None)
 
 
 def test_database_url_never_appears_in_repr() -> None:
