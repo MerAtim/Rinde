@@ -97,7 +97,8 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   las alertas: hoy alguien tiene que mirar el registro
 * [x] Política de seguridad (SECURITY.md) con reporte privado en GitHub, y modelo de
   amenazas STRIDE con los riesgos aceptados y lo que los cerraría
-* [ ] Un rol de la base para las migraciones y otro, con menos permisos, para la API
+* [x] Un rol de la base para las migraciones y otro, que solo lee y escribe filas, para
+  la API; la CI corre todos los tests de integración con ese rol (ADR-0037)
 
 ## Después (solo si hay tiempo)
 * Ingreso con Google y Microsoft por OpenID Connect (código con PKCE, validado en el

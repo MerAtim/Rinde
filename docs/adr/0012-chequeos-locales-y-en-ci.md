@@ -47,7 +47,7 @@ Los chequeos de código viven en tres scripts (`scripts/check-backend.sh`, `scri
 
 ### 4. Sin base de datos, los chequeos que la necesitan se omiten y se dice cuáles
 
-Varios chequeos necesitan un PostgreSQL de verdad: `alembic check`, que compara el modelo con la base, y los tests de integración. Si falta `RINDE_DATABASE_URL`, el script falla y explica cómo levantar la base de tests, declarada en `docker-compose.yml` bajo el perfil `test`. Se puede omitir a sabiendas con `RINDE_SKIP_DB_CHECKS=1`.
+Varios chequeos necesitan un PostgreSQL de verdad: `alembic check`, que compara el modelo con la base, y los tests de integración. Si falta `RINDE_DATABASE_URL` o `RINDE_MIGRATIONS_DATABASE_URL` (son dos roles desde [ADR-0037](0037-rol-de-la-base-para-la-api.md)), el script falla y explica cómo levantar la base de tests, declarada en `docker-compose.yml` bajo el perfil `test`. Se puede omitir a sabiendas con `RINDE_SKIP_DB_CHECKS=1`.
 
 * **Alternativa descartada:** omitirlo en silencio cuando no hay base. Es justo lo que dejó pasar la migración desalineada: un verde que no significaba nada.
 * **Alternativa descartada:** fallar sin escapatoria. Quien no tenga Docker levantado en ese momento no podría pushear, y el camino de salida sería `--no-verify`, que apaga todos los chequeos y no solo este.
