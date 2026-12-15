@@ -82,14 +82,14 @@ RINDE_MIGRATIONS_DATABASE_URL='postgresql+psycopg://<dueño>:<contraseña>@<host
   uv run python -m rinde.database_access
 ```
 
-En Neon los roles son de cada rama: si la base nueva está en la misma rama, `rinde_api` ya existe y conserva su contraseña. Si está en otro proyecto o en otra rama sin ese rol, el comando lo crea sin ingreso, y hay que seguir los pasos 3 y 4 de la puesta en marcha del ADR-0037 (resetear la contraseña en Neon y habilitar el ingreso).
+En Neon los roles son de cada rama: si la base nueva está en la misma rama, `rinde_api` ya existe y conserva su contraseña. Si está en otro proyecto o en otra rama sin ese rol, el comando lo crea sin ingreso, y hay que seguir los pasos 3 y 4 de la puesta en marcha del ADR-0037 (resetear la contraseña con la CLI de Neon y habilitar el ingreso).
 
 ### 6. Verificar y cambiar
 
 * `SELECT version_num FROM alembic_version` da la misma migración que dice el log del workflow para esa copia.
 * Se entra a la app con una cuenta conocida y se ven sus movimientos.
 
-Si está bien, se cambian las URLs por las de la base restaurada: `RINDE_DATABASE_URL` (con `rinde_api`) en Render y en el entorno `produccion` de GitHub, y `RINDE_MIGRATIONS_DATABASE_URL` (con el dueño) en ese mismo entorno. Después se vuelve a desplegar.
+Si está bien, se cambian las URLs por las de la base restaurada: `RINDE_DATABASE_URL` (con `rinde_api`) en Render y en el entorno `produccion` de GitHub, y `RINDE_MIGRATIONS_DATABASE_URL` (con el dueño) en ese mismo entorno. Las dos empiezan con `postgresql+psycopg://`, no con el `postgresql://` que da Neon: sin el driver la API no arranca. Antes de cargarlas se prueban como dice el paso 5 de la puesta en marcha del ADR-0037. Después se vuelve a desplegar.
 
 ## Ensayos
 
