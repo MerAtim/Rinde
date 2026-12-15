@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Hasta ahora la API y las migraciones usaban la misma conexión, `RINDE_DATABASE_URL`, con el rol dueño del esquema (en Neon, `neondb_owner`). Ese rol puede crear y borrar tablas, desactivar los disparadores que hacen append-only la auditoría ([ADR-0011](0011-modelo-de-movimientos.md)) y, por ser miembro de `neon_superuser`, crear roles y saltear la seguridad por filas. Una inyección SQL o un robo del secreto de Render alcanzarían todo eso. Era el primer riesgo aceptado del [modelo de amenazas](../modelo-de-amenazas.md).
+Hasta ahora la API y las migraciones usaban la misma conexión, `RINDE_DATABASE_URL`, con el rol dueño del esquema, el que crea Neon con el proyecto (en Rinde, `rinde_owner`). Ese rol puede crear y borrar tablas, desactivar los disparadores que hacen append-only la auditoría ([ADR-0011](0011-modelo-de-movimientos.md)) y, por ser miembro de `neon_superuser`, crear roles y saltear la seguridad por filas. Una inyección SQL o un robo del secreto de Render alcanzarían todo eso. Era el primer riesgo aceptado del [modelo de amenazas](../modelo-de-amenazas.md).
 
 El principio de mínimo privilegio (OWASP Database Security Cheat Sheet y la guía de PostgreSQL sobre privilegios) pide que la aplicación se conecte con un rol que tenga solo lo que usa. La API usa lectura y escritura de filas y un candado consultivo (`pg_advisory_xact_lock`), que no requiere permisos. No crea ni altera objetos.
 
@@ -53,12 +53,31 @@ Opción B.
 
 1. En el entorno `produccion` de GitHub, crear el secreto `RINDE_MIGRATIONS_DATABASE_URL` con la URL que hoy tiene `RINDE_DATABASE_URL` (la del dueño), en su forma `postgresql+psycopg://`.
 2. Integrar el PR. El CD migra, crea `rinde_api` y le da sus permisos. La API sigue andando con la URL vieja.
-3. En la consola de Neon, en **Roles**, elegir **Reset password** sobre `rinde_api` (o `neon roles reset-password rinde_api`) y copiar la contraseña.
-4. En el editor SQL de Neon: `ALTER ROLE rinde_api LOGIN;`
-5. Armar la URL de la API: la misma del dueño, con `rinde_api` y la contraseña nueva. Cargarla como `RINDE_DATABASE_URL` en Render y en el entorno `produccion` de GitHub (la usa el respaldo).
-6. Comprobar con `curl <api>/api/health/ready` que responde `"database":"ok"`, y en Neon, con `SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = current_database()`, que la API se conecta como `rinde_api`.
+3. Generar la contraseña con la CLI de Neon. La consola no sirve: su lista de **Roles** muestra solo los roles creados desde ella, y `rinde_api` nació por SQL. El ID del proyecto está en **Settings**, **General**:
 
-Para rotar la contraseña se repiten los pasos 3 y 5.
+   ```bash
+   npx neonctl auth
+   npx neonctl roles reset-password rinde_api --project-id <id del proyecto> --branch production
+   ```
+
+   La contraseña se imprime una sola vez: va directo al gestor de contraseñas.
+4. En el editor SQL de Neon: `ALTER ROLE rinde_api LOGIN;`. Con `SELECT rolname, rolcanlogin, rolsuper, rolcreaterole FROM pg_roles WHERE rolname = 'rinde_api';` tiene que dar `t`, `f`, `f`.
+5. Armar la URL de la API. Se parte de la del dueño, que da el botón **Connect** de Neon (rama, base y rol del dueño, con **Show password**), y se cambian tres cosas:
+   * El principio, de `postgresql://` a `postgresql+psycopg://`. Neon la da sin el driver, y la API no arranca sin él: su configuración lo valida.
+   * El usuario, de `rinde_owner` a `rinde_api`.
+   * La contraseña, por la del paso 3.
+
+   El host, la base y los parámetros quedan iguales. Antes de cargarla en ningún lado se prueba desde `backend/`; tiene que decir `rinde_api`. El comando la pide sin mostrarla y comprueba el driver, el rol y la lectura de una tabla:
+
+   ```bash
+   read -rs U && U="$U" uv run python -c "import os, psycopg; u = os.environ['U']; assert u.startswith('postgresql+psycopg://'), 'Falta +psycopg'; c = psycopg.connect(u.replace('postgresql+psycopg://', 'postgresql://', 1)); c.execute('SELECT 1 FROM users LIMIT 1'); print(c.execute('SELECT current_user').fetchone()[0])"
+   ```
+6. Cargarla como `RINDE_DATABASE_URL` en Render y en el entorno `produccion` de GitHub (la usa el respaldo): `gh secret set RINDE_DATABASE_URL --env produccion`.
+7. Comprobar con `curl <web>/api/health/ready` que responde `"database":"ok"`, y en Neon, con `SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY usename`, que la API se conecta como `rinde_api` (la fila del dueño es el propio editor SQL). Si algo falla, se vuelve a poner en Render la URL del dueño, con `postgresql+psycopg://`, y la app sigue como antes.
+
+Para rotar la contraseña se repiten los pasos 3, 5, 6 y 7.
+
+Se hizo el 2026-12-15. El único tropiezo fue el del paso 5: una URL cargada en Render sin el driver frenó el arranque de la API. Por eso la URL se prueba antes de cargarla.
 
 ## Consecuencias
 
@@ -76,8 +95,8 @@ Para rotar la contraseña se repiten los pasos 3 y 5.
 
 ## Supuestos y datos faltantes
 
-* Se asume que `neondb_owner` puede crear roles por SQL, porque hereda `CREATEROLE` de `neon_superuser`. Lo confirma el paso 2: si no pudiera, el CD falla antes de desplegar.
-* Se asume que "Reset password" de la consola funciona sobre un rol creado por SQL que tiene contraseña; la documentación lo da como procedimiento con la CLI. Si la consola no lo muestra, se usa la CLI.
+* Confirmado el 2026-12-15: el dueño que crea Neon puede crear roles por SQL, porque hereda `CREATEROLE` de `neon_superuser`. El CD creó `rinde_api` sin errores.
+* Confirmado el 2026-12-15: la consola de Neon no lista los roles creados por SQL, así que no ofrece "Reset password" para ellos. La CLI sí lo hace.
 
 ## Referencias
 
