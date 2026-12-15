@@ -35,14 +35,21 @@ _needs_database() {
   if [[ "${RINDE_SKIP_DB_CHECKS:-}" == "1" ]]; then
     return 1
   fi
+  # El mismo puerto que publica el compose: el del entorno, si no el de .env,
+  # si no el de siempre. Solo sirve para que el ejemplo de abajo sea copiable.
+  local puerto="${RINDE_TEST_DB_PORT:-}"
+  if [[ -z "$puerto" && -f "$raiz/.env" ]]; then
+    puerto="$(sed -n 's/^RINDE_TEST_DB_PORT=\([0-9]*\).*/\1/p' "$raiz/.env" | tail -n 1)"
+  fi
+  puerto="${puerto:-55432}"
   {
     echo "Falta RINDE_DATABASE_URL o RINDE_MIGRATIONS_DATABASE_URL: este chequeo necesita"
     echo "una base de datos real."
     echo "  * Levantá la base de tests:"
     echo "      docker compose --profile test up --detach --wait test-db"
     echo "  * Y exportá las dos (con 127.0.0.1, no localhost):"
-    echo "      export RINDE_MIGRATIONS_DATABASE_URL=postgresql+psycopg://rinde:solo_para_tests@127.0.0.1:55432/rinde_test"
-    echo "      export RINDE_DATABASE_URL=postgresql+psycopg://rinde_api:solo_para_tests_api@127.0.0.1:55432/rinde_test"
+    echo "      export RINDE_MIGRATIONS_DATABASE_URL=postgresql+psycopg://rinde:solo_para_tests@127.0.0.1:${puerto}/rinde_test"
+    echo "      export RINDE_DATABASE_URL=postgresql+psycopg://rinde_api:solo_para_tests_api@127.0.0.1:${puerto}/rinde_test"
     echo "    El rol rinde_api lo crea el chequeo de migraciones, con esa contraseña."
     echo "    En Windows, localhost resuelve primero a IPv6 y el puerto se publica solo"
     echo "    en IPv4: con localhost la conexion no falla, se cuelga."
