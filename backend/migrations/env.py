@@ -18,7 +18,7 @@ import rinde.inflation.infrastructure.tables
 import rinde.preferences.infrastructure.tables
 import rinde.rates.infrastructure.tables
 import rinde.transactions.infrastructure.tables  # noqa: F401  (registra las tablas en el MetaData)
-from rinde.config import get_settings
+from rinde.config import MigrationSettings
 from rinde.shared.infrastructure.database import metadata
 
 config = context.config
@@ -28,10 +28,13 @@ if config.config_file_name is not None:
 # Todas las tablas se registran en este MetaData: `alembic check` compara el modelo con la base.
 target_metadata = metadata
 
+# Las migraciones corren con el rol dueño del esquema, no con el de la API (ADR-0037).
+_URL = MigrationSettings().migrations_database_url.get_secret_value()
+
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=get_settings().database_url.get_secret_value(),
+        url=_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -48,7 +51,7 @@ def _run_migrations(connection: Connection) -> None:
 
 async def run_migrations_online() -> None:
     engine = create_async_engine(
-        get_settings().database_url.get_secret_value(),
+        _URL,
         poolclass=pool.NullPool,
     )
     async with engine.connect() as connection:

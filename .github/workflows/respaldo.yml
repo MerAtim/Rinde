@@ -57,6 +57,8 @@ jobs:
 
       # El cliente de PostgreSQL del runner es más viejo que la base, y pg_dump
       # no copia un servidor más nuevo que él. Se usa el de la imagen oficial.
+      # Se copia con rinde_api, el rol de la API, que lee todas las tablas
+      # (ADR-0037). El dueño del esquema no hace falta para leer.
       - name: Copiar, probar y cifrar
         env:
           ORIGEN: ${{ secrets.RINDE_DATABASE_URL }}

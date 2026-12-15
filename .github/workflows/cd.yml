@@ -59,7 +59,7 @@ jobs:
           docker logout ghcr.io
 
   migraciones:
-    name: Migraciones
+    name: Migraciones y permisos
     needs: imagen
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -68,16 +68,21 @@ jobs:
       contents: read
       packages: read
     steps:
-      - name: Aplicar migraciones con la misma imagen que se va a desplegar
+      # Con el rol dueño del esquema, que la API no tiene (ADR-0037). Después
+      # de migrar se vuelven a aplicar los permisos de rinde_api: alcanzan a las
+      # tablas nuevas y borran cualquier permiso dado a mano. La contraseña de
+      # rinde_api la maneja Neon; este paso no la conoce ni la toca.
+      - name: Aplicar migraciones y permisos con la misma imagen que se va a desplegar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
           DIGEST: ${{ needs.imagen.outputs.digest }}
-          RINDE_DATABASE_URL: ${{ secrets.RINDE_DATABASE_URL }}
+          RINDE_MIGRATIONS_DATABASE_URL: ${{ secrets.RINDE_MIGRATIONS_DATABASE_URL }}
         run: |
-          test -n "$RINDE_DATABASE_URL" || { echo "::error::Falta el secreto RINDE_DATABASE_URL en el entorno produccion"; exit 1; }
+          test -n "$RINDE_MIGRATIONS_DATABASE_URL" || { echo "::error::Falta el secreto RINDE_MIGRATIONS_DATABASE_URL en el entorno produccion"; exit 1; }
           echo "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
-          docker run --rm --env RINDE_DATABASE_URL "$IMAGEN@$DIGEST" alembic upgrade head
+          docker run --rm --env RINDE_MIGRATIONS_DATABASE_URL "$IMAGEN@$DIGEST" alembic upgrade head
+          docker run --rm --env RINDE_MIGRATIONS_DATABASE_URL "$IMAGEN@$DIGEST" python -m rinde.database_access
           docker logout ghcr.io
 
   api:
