@@ -41,7 +41,7 @@ Qué se registra, con el nivel que le da el vocabulario:
 | `authn_login_success:<id>` | inicio de sesión correcto | INFO |
 | `authn_login_fail[:<id>]` | contraseña incorrecta o cuenta inexistente | WARN |
 | `authn_login_lock[:<id>],maxretries` | pedido rechazado por la cuenta bloqueada | WARN |
-| `authn_reauth_fail:<id>` | contraseña incorrecta al confirmar el borrado de la cuenta | WARN |
+| `authn_reauth_fail:<id>` | contraseña incorrecta al confirmar una operación sensible: borrar la cuenta o activar y apagar la verificación en dos pasos | WARN |
 | `authn_password_change:<id>` | contraseña cambiada con el código de recuperación | INFO |
 | `authn_password_change_fail[:<id>]` | código de recuperación incorrecto | CRITICAL |
 | `excess_rate_limit_exceeded:<acción>,<tope>` | tope por dirección de origen alcanzado | WARN |
@@ -49,6 +49,9 @@ Qué se registra, con el nivel que le da el vocabulario:
 | `session_use_after_expire:<id>` | se usó una sesión vencida | WARN |
 | `user_created:<id>[,demo]` | cuenta nueva o demo | WARN |
 | `user_deleted:<id>,<id>` | cuenta borrada por su titular | WARN |
+| `authn_mfa_enabled:<id>` | verificación en dos pasos activada ([ADR-0038](0038-verificacion-en-dos-pasos.md)) | WARN |
+| `authn_mfa_disabled:<id>[,recovery]` | verificación en dos pasos apagada, por su titular o con el código de recuperación | WARN |
+| `authn_mfa_fail:<id>` | código de verificación en dos pasos incorrecto | WARN |
 | `csrf_rejected` | pedido que cambia estado sin el encabezado CSRF | WARN |
 | `origin_rejected` | pedido que no llegó por el Worker | WARN |
 
@@ -57,7 +60,7 @@ Cada línea lleva `datetime` (UTC), `appid`, `event`, `level`, `description` y, 
 Desvíos del vocabulario, cada uno con su motivo:
 
 * **El identificador interno de la cuenta en lugar del nombre de usuario**, por lo dicho en el contexto. El identificador no dice nada fuera de la base. Si la cuenta no existe, el evento va sin identificador.
-* **`authn_reauth_fail`, `csrf_rejected` y `origin_rejected` son nombres propios**, con la misma forma, porque el vocabulario no tiene una entrada que les corresponda.
+* **`authn_reauth_fail`, `authn_mfa_*`, `csrf_rejected` y `origin_rejected` son nombres propios**, con la misma forma, porque el vocabulario no tiene una entrada que les corresponda.
 * **`session_use_after_expire` baja de CRITICAL a WARN**: la sesión vence sola a los 30 días, así que lo común es alguien que vuelve después de un tiempo. Si fuera CRITICAL, el nivel que tiene que despertar a alguien perdería sentido.
 * **`excess_rate_limit_exceeded` lleva la acción y no la cuenta**: ese límite cuenta por dirección de origen, no por cuenta.
 

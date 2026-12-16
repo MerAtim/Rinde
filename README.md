@@ -39,9 +39,10 @@ Las capturas salen de una demo real, contra la API y la base de verdad, con el a
 * **Reglas de categoría al importar:** en la vista previa podés recordar "si dice COTO, es Supermercado", y las próximas importaciones lo aplican solas. Si coinciden dos reglas gana la más específica, y cada categoría propuesta dice qué regla la eligió ([ADR-0024](docs/adr/0024-reglas-de-categoria.md)).
 * **Filtros por categoría y por texto**, que se comparten en la dirección. La búsqueda no distingue tildes ni mayúsculas: "panaderia" encuentra "Panadería".
 * **Cuenta y sesión** con usuario, contraseña y código de recuperación, sin email ([ADR-0007](docs/adr/0007-autenticacion.md)).
-* **Registro de eventos de seguridad:** cada inicio de sesión, bien o mal, cada bloqueo, cada tope por origen alcanzado, la recuperación, la creación y el borrado de una cuenta y cada pedido rechazado por CSRF o por no llegar por Cloudflare quedan como una línea JSON con los nombres del vocabulario de OWASP. Nunca con el nombre de usuario, una contraseña ni un token: el tipo del puerto no lo permite y un test lo verifica ([ADR-0035](docs/adr/0035-registro-de-eventos-de-seguridad.md)).
+* **Verificación en dos pasos**, opcional, desde Preferencias: además de la contraseña se pide el código de 6 dígitos de una app de autenticación (Google Authenticator, Aegis, 1Password). Se activa escaneando un QR que se dibuja en el navegador y se confirma con un código, así nadie queda afuera por un QR mal leído. Cada código sirve una sola vez, y los equivocados cuentan para el mismo límite que la contraseña. El secreto se guarda cifrado con AES-256-GCM y una clave que no está en la base: ni un robo de la base ni un respaldo alcanzan para generar códigos. Si perdés el celular, el código de recuperación te deja entrar y la apaga ([ADR-0038](docs/adr/0038-verificacion-en-dos-pasos.md)).
+* **Registro de eventos de seguridad:** cada inicio de sesión, bien o mal, cada bloqueo, cada tope por origen alcanzado, la recuperación, la creación y el borrado de una cuenta, cada cambio y cada código equivocado de la verificación en dos pasos y cada pedido rechazado por CSRF o por no llegar por Cloudflare quedan como una línea JSON con los nombres del vocabulario de OWASP. Nunca con el nombre de usuario, una contraseña ni un token: el tipo del puerto no lo permite y un test lo verifica ([ADR-0035](docs/adr/0035-registro-de-eventos-de-seguridad.md)).
 * **Borrar la cuenta**, desde Preferencias: se confirma con la contraseña y se borran en el momento el usuario y todo lo que cargó, como pide la Ley 25.326. Una prueba verifica que no queda ninguna fila de esa cuenta en ninguna tabla ([ADR-0034](docs/adr/0034-borrar-la-cuenta-y-exportar-los-datos.md)).
-* **Descargar tus datos**, también desde Preferencias: un JSON con todo lo que Rinde guarda de la persona, con lo borrado y el historial de cambios, nunca con los hashes de la contraseña. Cada tabla y cada columna tiene una decisión escrita, exportada o afuera con su motivo, y un test falla si aparece una sin decidir. Otra prueba contra PostgreSQL verifica que salen todas las filas de la persona y ninguna de otra ([ADR-0034](docs/adr/0034-borrar-la-cuenta-y-exportar-los-datos.md)).
+* **Descargar tus datos**, también desde Preferencias: un JSON con todo lo que Rinde guarda de la persona, con lo borrado y el historial de cambios, nunca con los hashes de la contraseña ni con el secreto de la verificación en dos pasos. Cada tabla y cada columna tiene una decisión escrita, exportada o afuera con su motivo, y un test falla si aparece una sin decidir. Otra prueba contra PostgreSQL verifica que salen todas las filas de la persona y ninguna de otra ([ADR-0034](docs/adr/0034-borrar-la-cuenta-y-exportar-los-datos.md)).
 * **Demo sin registrarse:** "Probar la demo", en la pantalla de ingreso, abre una cuenta propia con tres meses de datos inventados: cuentas en pesos y en dólares, gastos, transferencias, una compra en cuotas, recurrentes y un presupuesto con su alerta. Cada visita tiene la suya, se carga por los mismos casos de uso que cualquier dato y se borra sola a las dos horas, con todo lo que tenga. Un aviso fijo dice a qué hora ([ADR-0028](docs/adr/0028-cuenta-demo.md)).
 * **Interfaz en español y en inglés**, con modo oscuro y claro.
 
@@ -110,18 +111,18 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 
 | Qué | Cuánto | Cómo se verifica |
 | --- | --- | --- |
-| Tests del backend | 1230: dominio, casos de uso, API e integración contra PostgreSQL | En cada cambio, en la CI |
+| Tests del backend | 1350: dominio, casos de uso, API e integración contra PostgreSQL | En cada cambio, en la CI |
 | Cobertura del backend | 98 % | La CI falla por debajo del mínimo |
-| Tests del frontend | 377, con axe-core en las pantallas | En cada cambio, en la CI |
+| Tests del frontend | 405, con axe-core en las pantallas | En cada cambio, en la CI |
 | Pruebas de extremo a extremo | 42 en Chromium, a 360 px y en los dos idiomas | Contra el build de producción ([ADR-0013](docs/adr/0013-pruebas-de-extremo-a-extremo.md)) |
-| Flujos críticos | 3, sin nada simulado: registrarse y volver a entrar, abrir una cuenta y registrar un gasto, y probar la demo | Contra el entorno completo de `docker compose`, en cada cambio |
+| Flujos críticos | 4, sin nada simulado: registrarse y volver a entrar, abrir una cuenta y registrar un gasto, probar la demo, y activar la verificación en dos pasos y entrar con el código | Contra el entorno completo de `docker compose`, en cada cambio |
 | Dashboard con 50.000 movimientos | p95 de 123 ms, con un límite de 300 ms | Una prueba lo mide en cada cambio y deja el número en el resumen de la corrida |
 | Una cuenta demo | 127 filas y 34 kB | Una prueba falla si pasa de 100 kB |
 | Acceso a datos ajenos | Ningún endpoint lo permite | Una prueba recorre todas las rutas: sin sesión dan 401, con recursos de otra persona dan 404 |
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
-| Decisiones | 36 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
+| Decisiones | 38 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
 Los números de tiempo son de una corrida local; los de la CI quedan en cada corrida.
 
@@ -144,11 +145,13 @@ Las fases del roadmap están completas. Lo que podría venir después está en e
 Requisito: Docker. Para desarrollar sin contenedores hacen falta además [uv](https://docs.astral.sh/uv/) y Node 22.
 
 ```bash
-cp .env.example .env   # completar POSTGRES_PASSWORD y POSTGRES_API_PASSWORD
+cp .env.example .env   # completar POSTGRES_PASSWORD, POSTGRES_API_PASSWORD y RINDE_TWO_FACTOR_KEY
 docker compose up --build
 ```
 
 Son dos contraseñas porque son dos roles de la base ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md)): `rinde`, dueño del esquema, que solo usan las migraciones, y `rinde_api`, con el que corre la API y que solo lee y escribe filas. El servicio `migrate` crea `rinde_api` y le da sus permisos en cada arranque. Si ya tenías un `.env` de antes, agregale `POSTGRES_API_PASSWORD`: sin ella, el compose avisa y no arranca.
+
+`RINDE_TWO_FACTOR_KEY` es la clave que cifra los secretos de la verificación en dos pasos ([ADR-0038](docs/adr/0038-verificacion-en-dos-pasos.md)). Se genera con `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Sin ella, el compose tampoco arranca.
 
 La aplicación queda en http://localhost:8080 y el estado de la API en http://localhost:8080/api/health/ready. Si el puerto 8080 está ocupado, definí otro en `RINDE_WEB_PORT` dentro de `.env`.
 
@@ -164,6 +167,8 @@ La aplicación queda en http://localhost:8080 y el estado de la API en http://lo
 Se publica automáticamente al integrar en `main` ([ADR-0005](docs/adr/0005-hosting-gratuito.md)): frontend en Cloudflare Workers, API en Render y PostgreSQL en Neon, todo en planes gratuitos. La imagen que se despliega es la misma que pasó el escaneo de vulnerabilidades.
 
 La API se conecta a Neon con `rinde_api`, un rol que lee y escribe filas y nada más: no puede cambiar tablas ni tocar la auditoría. Las migraciones corren aparte, con el dueño del esquema (`RINDE_MIGRATIONS_DATABASE_URL`, que Render no tiene), y en cada despliegue se vuelven a aplicar los permisos de `rinde_api` ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md), que explica también cómo ponerlo en marcha y rotar la contraseña).
+
+Render tiene además `RINDE_TWO_FACTOR_KEY`, la clave que cifra los secretos de la verificación en dos pasos: sin ella la API de producción no arranca, y si cambia, quien tenga la verificación activa tiene que entrar con su código de recuperación ([ADR-0038](docs/adr/0038-verificacion-en-dos-pasos.md)). Se guarda también en el gestor de contraseñas, porque los respaldos no la tienen.
 
 Neon Free guarda solo 6 horas de historia, así que la base se respalda todos los días por fuera: la copia se prueba restaurándola, se cifra con una clave pública cuya privada no está en GitHub y se guarda 90 días ([ADR-0033](docs/adr/0033-respaldos-de-la-base.md), [cómo restaurar](docs/respaldos.md)).
 

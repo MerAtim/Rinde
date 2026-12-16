@@ -50,9 +50,9 @@ Límites de confianza: entre internet y Cloudflare, entre Cloudflare y Render (e
 | Activo | Por qué importa |
 | --- | --- |
 | Datos financieros de cada persona | Son privados; una fuga o un cambio ajeno es el peor resultado posible |
-| Credenciales: contraseña, código de recuperación, token de sesión | Dan acceso a todo lo anterior |
+| Credenciales: contraseña, código de recuperación, token de sesión, secreto de la verificación en dos pasos | Dan acceso a todo lo anterior |
 | Integridad de los montos y del historial | Un monto alterado sin rastro rompe la confianza en la app |
-| Secretos de despliegue: URL de la base, secreto de origen, tokens de Cloudflare y Render, clave de la GitHub App | Dan control de producción |
+| Secretos de despliegue: URL de la base, secreto de origen, clave de la verificación en dos pasos, tokens de Cloudflare y Render, clave de la GitHub App | Dan control de producción |
 | Clave privada de los respaldos | Abre cualquier respaldo; se guarda fuera del repositorio y fuera de GitHub |
 | Disponibilidad | Importa, pero menos que lo anterior: Rinde no mueve dinero |
 
@@ -94,10 +94,14 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | S | Fuerza bruta contra una cuenta | 10 fallas en 15 minutos bloquean la cuenta (NIST SP 800-63B-4) | `auth/application/sessions.py` |
 | S | Rociado de contraseñas contra muchas cuentas | 30 fallas por dirección en 15 minutos; registro y demo también limitados por dirección | `auth/application/rate_limits.py`, `tests/api/test_rate_limits.py` |
 | S | Contraseñas débiles o filtradas | Mínimo de 15 caracteres y consulta a Pwned Passwords por k-anonimato, con relleno | `auth/domain/password_policy.py`, `auth/infrastructure/pwned_passwords.py`, [ADR-0007](adr/0007-autenticacion.md) |
+| S | Contraseña robada o reutilizada en otro sitio | Verificación en dos pasos opcional con TOTP (RFC 6238); los códigos comparten los topes de la contraseña | `auth/domain/totp.py`, `auth/application/two_factor.py`, `tests/unit/auth/test_two_factor.py`, [ADR-0038](adr/0038-verificacion-en-dos-pasos.md) |
+| S | Reusar un código de la app que alguien vio o interceptó | Cada código vale una sola vez: un `UPDATE` condicional marca el paso usado, y de dos pedidos simultáneos gana uno | `auth/infrastructure/repositories.py`, `tests/integration/test_auth_repositories.py` |
+| I | Robo de la base o de un respaldo revela los secretos de la verificación | Cifrados con AES-256-GCM, atados a su cuenta, con una clave que vive solo en una variable de entorno; la exportación no los incluye | `auth/infrastructure/secret_cipher.py`, `tests/unit/auth/test_secret_cipher.py`, [ADR-0038](adr/0038-verificacion-en-dos-pasos.md) |
 | I | Saber si una cuenta existe | Mismo error y mismo trabajo (una verificación Argon2) exista o no | `auth/application/login.py`, `tests/unit/auth/test_use_cases.py` |
 | I | Robo de la base revela contraseñas o sesiones | Argon2id con los parámetros de OWASP; la base guarda el SHA-256 del token, nunca el token | `auth/infrastructure/argon2_hasher.py`, `auth/application/sessions.py` |
 | S | Sesión robada o vieja | Token opaco de 256 bits, vence a los 30 días, se revoca al cerrar sesión y todas al recuperar la cuenta | `auth/application/session_access.py`, `auth/application/recover.py` |
 | E | Borrar una cuenta con una sesión ajena olvidada abierta | El borrado pide la contraseña, con los mismos topes que el inicio de sesión | `auth/application/delete_account.py`, [ADR-0034](adr/0034-borrar-la-cuenta-y-exportar-los-datos.md) |
+| E | Activar o apagar la verificación en dos pasos con una sesión ajena | Activarla pide la contraseña y un código de la app; apagarla, la contraseña y un código; al activarla se cierran las demás sesiones | `auth/application/two_factor.py`, [ADR-0038](adr/0038-verificacion-en-dos-pasos.md) |
 | R | Un ataque pasa sin dejar rastro | Registro de eventos de seguridad con el vocabulario de OWASP | `shared/infrastructure/security_log.py`, [ADR-0035](adr/0035-registro-de-eventos-de-seguridad.md) |
 
 ### API: datos de cada persona
@@ -153,7 +157,7 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerraría.
 
 1. **No hay alertas.** El registro de seguridad existe, pero alguien tiene que mirarlo, y Render lo guarda 7 días en el plan gratuito ([ADR-0035](adr/0035-registro-de-eventos-de-seguridad.md)). **Lo cierra:** reenviar el registro a un recolector con reglas de alerta.
-2. **La contraseña es el único factor.** NIST lo admite con 15 caracteres, la consulta de filtradas y el límite de intentos, que están. **Lo cierra:** TOTP opcional, que es el próximo ítem del roadmap.
+2. **Los topes de intentos son por ventana, no por fallas consecutivas.** Quien ya tiene la contraseña de una cuenta con la verificación en dos pasos puede probar 10 códigos cada 15 minutos, unos 960 por día: cerca de un 0,3 % diario de acertar. NIST SP 800-63B-4 pide no admitir más de 100 fallas consecutivas. Cada intento queda en el registro como `authn_mfa_fail` ([ADR-0038](adr/0038-verificacion-en-dos-pasos.md)). La verificación es opcional: sin ella, la contraseña sigue siendo el único factor, como admite NIST con los controles de [ADR-0007](adr/0007-autenticacion.md). **Lo cierra:** un tope diario por cuenta y, para el phishing, llaves de acceso cuando haya dominio propio.
 3. **Sin límite de pedidos para quien ya tiene sesión.** Una cuenta propia puede pedir mucho. Los topes de cuerpo y de PDF acotan lo más caro, y Cloudflare filtra el volumen. **Lo cierra:** un límite por usuario en los endpoints costosos.
 4. **Si Pwned Passwords no responde, se omite el control** y queda en el registro. Se prefiere no frenar un registro por un tercero; la contraseña igual cumple los 15 caracteres. **Lo cierra:** nada por ahora, es una decisión.
 5. **Una sola instancia gratuita en Render.** Un ataque de volumen que pase Cloudflare la satura ([ADR-0005](adr/0005-hosting-gratuito.md)). Para que no se duerma, el Worker la llama cada 10 minutos, lo que depende de que Render siga admitiendo ese uso del plan gratuito; si su borde vuelve a pedir un desafío, la app queda sin servicio hasta que se levante ([ADR-0036](adr/0036-mantener-despierta-la-api.md)). Se acepta porque Rinde no mueve dinero. **Lo cierra:** una instancia paga.
