@@ -14,7 +14,7 @@ CATALOG: dict[SecurityEvent, tuple[Level, str]] = {
     ),
     SecurityEvent.REAUTHENTICATION_FAILED: (
         Level.WARN,
-        "Contraseña incorrecta al confirmar el borrado de la cuenta",
+        "Contraseña incorrecta al confirmar una operación sensible",
     ),
     SecurityEvent.PASSWORD_CHANGED: (
         Level.INFO,
@@ -38,6 +38,14 @@ CATALOG: dict[SecurityEvent, tuple[Level, str]] = {
     ),
     SecurityEvent.USER_CREATED: (Level.WARN, "Cuenta creada"),
     SecurityEvent.USER_DELETED: (Level.WARN, "Cuenta borrada con todos sus datos"),
+    # Propios, con la forma del vocabulario. WARN como los cambios de contraseña
+    # fallidos o la creación de una cuenta: cambian cómo se entra a la cuenta.
+    SecurityEvent.TWO_FACTOR_ENABLED: (Level.WARN, "Verificación en dos pasos activada"),
+    SecurityEvent.TWO_FACTOR_DISABLED: (Level.WARN, "Verificación en dos pasos desactivada"),
+    SecurityEvent.TWO_FACTOR_FAILED: (
+        Level.WARN,
+        "Código de verificación en dos pasos incorrecto",
+    ),
 }
 
 

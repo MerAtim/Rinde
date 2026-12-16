@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    LargeBinary,
     String,
     Table,
     Uuid,
@@ -29,6 +30,11 @@ users = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     # Solo en una demo (ADR-0028); en una cuenta común es NULL.
     Column("demo_expires_at", DateTime(timezone=True), nullable=True),
+    # Verificación en dos pasos (ADR-0038). Los secretos van cifrados con
+    # AES-GCM: la base y sus respaldos nunca los tienen en claro.
+    Column("totp_secret", LargeBinary, nullable=True),
+    Column("totp_pending_secret", LargeBinary, nullable=True),
+    Column("totp_last_step", BigInteger, nullable=True),
     CheckConstraint("username = lower(username)", name="username_lowercase"),
     CheckConstraint("char_length(username) BETWEEN 3 AND 30", name="username_length"),
     CheckConstraint(
@@ -39,6 +45,18 @@ users = Table(
     CheckConstraint(
         "(demo_expires_at IS NOT NULL) = (username LIKE 'demo-%')",
         name="demo_name_matches",
+    ),
+    # Activa, la verificación siempre tiene un último paso usado: el del código
+    # que la confirmó. Apagada, no queda ninguno.
+    CheckConstraint(
+        "(totp_secret IS NULL) = (totp_last_step IS NULL)",
+        name="totp_step_matches_secret",
+    ),
+    CheckConstraint("totp_last_step >= 0", name="totp_step_not_negative"),
+    # Una demo no tiene segundo factor (ADR-0028).
+    CheckConstraint(
+        "demo_expires_at IS NULL OR (totp_secret IS NULL AND totp_pending_secret IS NULL)",
+        name="demo_without_totp",
     ),
     Index(
         "ix_users_demo_expires_at",

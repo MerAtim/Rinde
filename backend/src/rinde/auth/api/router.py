@@ -13,10 +13,15 @@ from rinde.auth.api.schemas import (
     Credentials,
     DeleteAccountRequest,
     DemoResponse,
+    LoginRequest,
     MeResponse,
     RecoverRequest,
     RecoverResponse,
     RegisterResponse,
+    TwoFactorCodeRequest,
+    TwoFactorDisableRequest,
+    TwoFactorSetupRequest,
+    TwoFactorSetupResponse,
 )
 from rinde.auth.application.demo import DEMO_TTL
 from rinde.auth.application.unit import AuthUnit
@@ -59,17 +64,26 @@ async def register(
     "/login",
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=CSRF,
-    responses=error_responses(401, 403, 429),
+    responses=error_responses(401, 403, 429, 503),
     summary="Iniciar sesión",
 )
 async def login(
-    payload: Credentials,
+    payload: LoginRequest,
     response: Response,
     unit: Unit,
     cookie: SessionCookieDep,
     client: ClientAddress,
 ) -> None:
-    token = await unit.login.execute(payload.username, payload.password.get_secret_value(), client)
+    """Con la verificación en dos pasos activa, sin `two_factor_code` responde 401
+    `TWO_FACTOR_REQUIRED`, y la pantalla vuelve a mandar todo con el código (ADR-0038).
+    """
+    code = payload.two_factor_code
+    token = await unit.login.execute(
+        payload.username,
+        payload.password.get_secret_value(),
+        client,
+        two_factor_code=code.get_secret_value() if code else None,
+    )
     cookie.set(response, token)
 
 
@@ -141,7 +155,76 @@ async def me(
     request: Request, unit: Unit, cookie: SessionCookieDep, client: ClientAddress
 ) -> MeResponse:
     user = await unit.authenticate.execute(cookie.read(request), client)
-    return MeResponse(username=user.username.value, demo_expires_at=user.demo_expires_at)
+    return MeResponse(
+        username=user.username.value,
+        demo_expires_at=user.demo_expires_at,
+        two_factor_enabled=user.two_factor_enabled,
+    )
+
+
+@router.post(
+    "/me/two-factor/setup",
+    dependencies=CSRF,
+    responses=error_responses(401, 403, 409, 422, 429, 503),
+    summary="Empezar a activar la verificación en dos pasos",
+)
+async def start_two_factor_setup(
+    payload: TwoFactorSetupRequest,
+    response: Response,
+    user_id: CurrentUserId,
+    unit: Unit,
+    client: ClientAddress,
+) -> TwoFactorSetupResponse:
+    """Devuelve el secreto para el QR. No cambia cómo se entra hasta confirmarlo (ADR-0038).
+
+    Se confirma con la contraseña. La respuesta lleva un secreto: no se guarda en caché.
+    """
+    setup = await unit.start_two_factor_setup.execute(
+        user_id, payload.password.get_secret_value(), client
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return TwoFactorSetupResponse(secret=setup.secret, provisioning_uri=setup.provisioning_uri)
+
+
+@router.post(
+    "/me/two-factor/enable",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=CSRF,
+    responses=error_responses(401, 403, 409, 422, 429, 503),
+    summary="Confirmar la verificación en dos pasos con un código de la app",
+)
+async def enable_two_factor(  # noqa: PLR0913  (cada parámetro es una dependencia que inyecta FastAPI)
+    *,
+    payload: TwoFactorCodeRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    unit: Unit,
+    cookie: SessionCookieDep,
+    client: ClientAddress,
+) -> None:
+    """Activa la verificación y cierra las demás sesiones; la actual sigue abierta."""
+    await unit.enable_two_factor.execute(
+        user_id, payload.code.get_secret_value(), cookie.read(request) or "", client
+    )
+
+
+@router.post(
+    "/me/two-factor/disable",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=CSRF,
+    responses=error_responses(401, 403, 409, 422, 429, 503),
+    summary="Desactivar la verificación en dos pasos",
+)
+async def disable_two_factor(
+    payload: TwoFactorDisableRequest,
+    user_id: CurrentUserId,
+    unit: Unit,
+    client: ClientAddress,
+) -> None:
+    """Pide la contraseña y un código. Sin el celular, se usa el código de recuperación."""
+    await unit.disable_two_factor.execute(
+        user_id, payload.password.get_secret_value(), payload.code.get_secret_value(), client
+    )
 
 
 # POST y no DELETE: la contraseña viaja en el cuerpo, y la RFC 9110 no le da

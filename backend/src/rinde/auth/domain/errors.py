@@ -59,6 +59,42 @@ class TooManyAttemptsError(AuthError):
         self.retry_after_seconds = retry_after_seconds
 
 
+class TwoFactorRequiredError(AuthError):
+    """La contraseña es correcta, pero la cuenta pide además el código (ADR-0038)."""
+
+    code = "TWO_FACTOR_REQUIRED"
+
+
+class TwoFactorCodeInvalidError(AuthError):
+    code = "TWO_FACTOR_CODE_INVALID"
+
+
+class TwoFactorAlreadyEnabledError(AuthError):
+    code = "TWO_FACTOR_ALREADY_ENABLED"
+
+
+class TwoFactorNotEnabledError(AuthError):
+    code = "TWO_FACTOR_NOT_ENABLED"
+
+
+class TwoFactorSetupMissingError(AuthError):
+    """Se quiso confirmar la activación sin haberla empezado."""
+
+    code = "TWO_FACTOR_SETUP_MISSING"
+
+
+class TwoFactorNotForDemoError(AuthError):
+    """Una demo no tiene contraseña ni dura lo suficiente para un segundo factor (ADR-0028)."""
+
+    code = "TWO_FACTOR_NOT_FOR_DEMO"
+
+
+class TwoFactorUnavailableError(AuthError):
+    """Falta la clave que cifra los secretos: es un problema del servicio, no de quien pide."""
+
+    code = "TWO_FACTOR_UNAVAILABLE"
+
+
 class DemoNotDeletableError(AuthError):
     """Una demo no tiene contraseña con la que confirmar, y se borra sola al vencer (ADR-0028)."""
 

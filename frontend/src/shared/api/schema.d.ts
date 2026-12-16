@@ -64,7 +64,11 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Iniciar sesión */
+    /**
+     * Iniciar sesión
+     * @description Con la verificación en dos pasos activa, sin `two_factor_code` responde 401
+     *     `TWO_FACTOR_REQUIRED`, y la pantalla vuelve a mandar todo con el código (ADR-0038).
+     */
     post: operations["login_api_auth_login_post"];
     delete?: never;
     options?: never;
@@ -140,6 +144,68 @@ export interface paths {
     get: operations["me_api_auth_me_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/me/two-factor/setup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Empezar a activar la verificación en dos pasos
+     * @description Devuelve el secreto para el QR. No cambia cómo se entra hasta confirmarlo (ADR-0038).
+     *
+     *     Se confirma con la contraseña. La respuesta lleva un secreto: no se guarda en caché.
+     */
+    post: operations["start_two_factor_setup_api_auth_me_two_factor_setup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/me/two-factor/enable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirmar la verificación en dos pasos con un código de la app
+     * @description Activa la verificación y cierra las demás sesiones; la actual sigue abierta.
+     */
+    post: operations["enable_two_factor_api_auth_me_two_factor_enable_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/me/two-factor/disable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Desactivar la verificación en dos pasos
+     * @description Pide la contraseña y un código. Sin el celular, se usa el código de recuperación.
+     */
+    post: operations["disable_two_factor_api_auth_me_two_factor_disable_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1733,6 +1799,21 @@ export interface components {
       /** Version */
       version: string;
     };
+    /** LoginRequest */
+    LoginRequest: {
+      /** Username */
+      username: string;
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /**
+       * Two Factor Code
+       * @description Solo si la cuenta tiene activa la verificación en dos pasos.
+       */
+      two_factor_code?: string | null;
+    };
     /**
      * MarkReadRequest
      * @description Las alertas que la persona vio. Las de otra persona se ignoran: no cambian.
@@ -1756,6 +1837,8 @@ export interface components {
        * @description Solo en una cuenta demo: cuándo se borra con todo lo suyo.
        */
       demo_expires_at: string | null;
+      /** Two Factor Enabled */
+      two_factor_enabled: boolean;
     };
     /** MoneyOut */
     MoneyOut: {
@@ -2411,6 +2494,48 @@ export interface components {
       /** Deleted At */
       deleted_at: string | null;
     };
+    /** TwoFactorCodeRequest */
+    TwoFactorCodeRequest: {
+      /**
+       * Code
+       * Format: password
+       */
+      code: string;
+    };
+    /** TwoFactorDisableRequest */
+    TwoFactorDisableRequest: {
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /**
+       * Code
+       * Format: password
+       */
+      code: string;
+    };
+    /** TwoFactorSetupRequest */
+    TwoFactorSetupRequest: {
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+    };
+    /** TwoFactorSetupResponse */
+    TwoFactorSetupResponse: {
+      /**
+       * Secret
+       * @description En Base32, para cargarlo a mano si no se puede escanear.
+       */
+      secret: string;
+      /**
+       * Provisioning Uri
+       * @description El contenido del QR (otpauth://).
+       */
+      provisioning_uri: string;
+    };
     /**
      * UnconvertedResponse
      * @description Lo que quedó afuera de los totales, en su propia moneda.
@@ -2556,7 +2681,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Credentials"];
+        "application/json": components["schemas"]["LoginRequest"];
       };
     };
     responses: {
@@ -2596,6 +2721,15 @@ export interface operations {
       };
       /** @description Too Many Requests */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -2783,6 +2917,242 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_two_factor_setup_api_auth_me_two_factor_setup_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-requested-with"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TwoFactorSetupRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TwoFactorSetupResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  enable_two_factor_api_auth_me_two_factor_enable_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-requested-with"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TwoFactorCodeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  disable_two_factor_api_auth_me_two_factor_disable_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-requested-with"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TwoFactorDisableRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

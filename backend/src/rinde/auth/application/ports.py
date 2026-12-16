@@ -33,6 +33,25 @@ class UserRepository(Protocol):
         self, user_id: UUID, *, password_hash: str, recovery_code_hash: str
     ) -> None: ...
 
+    async def update_two_factor(
+        self,
+        user_id: UUID,
+        *,
+        secret: bytes | None,
+        pending_secret: bytes | None,
+        last_step: int | None,
+    ) -> None:
+        """Guarda el estado de la verificación en dos pasos tal cual (ADR-0038)."""
+        ...
+
+    async def claim_totp_step(self, user_id: UUID, step: int) -> bool:
+        """Marca el paso como usado si es posterior al último; dice si lo logró.
+
+        Tiene que ser atómico: dos pedidos simultáneos con el mismo código no
+        pueden ganar los dos. Es lo que hace que cada código sirva una sola vez.
+        """
+        ...
+
     async def lock_demos(self) -> None:
         """Hasta el final de la transacción, nadie más crea ni borra demos."""
         ...
@@ -60,6 +79,10 @@ class SessionRepository(Protocol):
     async def delete(self, token_hash: str) -> None: ...
 
     async def delete_all_for_user(self, user_id: UUID) -> None: ...
+
+    async def delete_others_for_user(self, user_id: UUID, *, keep_token_hash: str) -> None:
+        """Cierra todas las sesiones de la cuenta menos la indicada."""
+        ...
 
 
 class FailedAttemptRepository(Protocol):
@@ -134,6 +157,27 @@ class SecretGenerator(Protocol):
         """Lo que sigue a `demo-` en el nombre de una demo."""
         ...
 
+    def totp_secret(self) -> bytes:
+        """Secreto nuevo para la verificación en dos pasos (ADR-0038)."""
+        ...
+
+
+class SecretCipher(Protocol):
+    """Cifra los secretos que hay que poder leer de nuevo, como el de TOTP (ADR-0038).
+
+    A diferencia de una contraseña, el secreto de TOTP no se puede guardar como
+    hash: para verificar un código hay que recalcularlo. `context` ata el texto
+    cifrado a su dueño: el de una cuenta no se puede copiar a otra.
+    """
+
+    def seal(self, plaintext: bytes, *, context: bytes) -> bytes:
+        """Falla con `TwoFactorUnavailableError` si no hay clave configurada."""
+        ...
+
+    def open(self, sealed: bytes, *, context: bytes) -> bytes:
+        """Falla con `TwoFactorUnavailableError` si no hay clave o el texto no es auténtico."""
+        ...
+
 
 class Transaction(Protocol):
     async def commit(self) -> None: ...
@@ -144,7 +188,9 @@ class SecurityEvent(StrEnum):
 
     Los nombres son los del OWASP Logging Vocabulary; `authn_reauth_fail` es
     propio, con la misma forma, porque el vocabulario no distingue la contraseña
-    que confirma una operación sensible de la que abre una sesión.
+    que confirma una operación sensible de la que abre una sesión. Los de la
+    verificación en dos pasos (`authn_mfa_*`) también son propios: el
+    vocabulario no tiene eventos para un segundo factor.
     """
 
     LOGIN_SUCCEEDED = "authn_login_success"
@@ -158,6 +204,9 @@ class SecurityEvent(StrEnum):
     SESSION_USED_AFTER_EXPIRY = "session_use_after_expire"
     USER_CREATED = "user_created"
     USER_DELETED = "user_deleted"
+    TWO_FACTOR_ENABLED = "authn_mfa_enabled"
+    TWO_FACTOR_DISABLED = "authn_mfa_disabled"
+    TWO_FACTOR_FAILED = "authn_mfa_fail"
 
 
 class SecurityDetail(StrEnum):
@@ -166,6 +215,7 @@ class SecurityDetail(StrEnum):
     MAX_RETRIES = "maxretries"
     LOGOUT = "logout"
     DEMO = "demo"
+    RECOVERY = "recovery"
 
 
 type SecurityParam = UUID | ClientAction | SecurityDetail | int

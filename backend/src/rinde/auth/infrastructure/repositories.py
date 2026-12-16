@@ -32,6 +32,9 @@ def _to_user(row: RowMapping) -> User:
         recovery_code_hash=row["recovery_code_hash"],
         created_at=row["created_at"],
         demo_expires_at=row["demo_expires_at"],
+        totp_secret=row["totp_secret"],
+        totp_pending_secret=row["totp_pending_secret"],
+        totp_last_step=row["totp_last_step"],
     )
 
 
@@ -49,6 +52,9 @@ class SqlAlchemyUserRepository:
                     recovery_code_hash=user.recovery_code_hash,
                     created_at=user.created_at,
                     demo_expires_at=user.demo_expires_at,
+                    totp_secret=user.totp_secret,
+                    totp_pending_secret=user.totp_pending_secret,
+                    totp_last_step=user.totp_last_step,
                 )
             )
         except IntegrityError as error:
@@ -80,6 +86,37 @@ class SqlAlchemyUserRepository:
             .where(users.c.id == user_id)
             .values(password_hash=password_hash, recovery_code_hash=recovery_code_hash)
         )
+
+    async def update_two_factor(
+        self,
+        user_id: UUID,
+        *,
+        secret: bytes | None,
+        pending_secret: bytes | None,
+        last_step: int | None,
+    ) -> None:
+        await self._session.execute(
+            update(users)
+            .where(users.c.id == user_id)
+            .values(
+                totp_secret=secret, totp_pending_secret=pending_secret, totp_last_step=last_step
+            )
+        )
+
+    async def claim_totp_step(self, user_id: UUID, step: int) -> bool:
+        # Un solo UPDATE condicional: PostgreSQL bloquea la fila, así que de dos
+        # pedidos con el mismo código, el segundo ya ve el paso actualizado.
+        result = await self._session.execute(
+            update(users)
+            .where(
+                users.c.id == user_id,
+                users.c.totp_secret.is_not(None),
+                users.c.totp_last_step < step,
+            )
+            .values(totp_last_step=step)
+            .returning(users.c.id)
+        )
+        return result.first() is not None
 
     async def lock_demos(self) -> None:
         await self._session.execute(select(func.pg_advisory_xact_lock(DEMO_LOCK)))
@@ -141,6 +178,13 @@ class SqlAlchemySessionRepository:
 
     async def delete_all_for_user(self, user_id: UUID) -> None:
         await self._session.execute(delete(sessions).where(sessions.c.user_id == user_id))
+
+    async def delete_others_for_user(self, user_id: UUID, *, keep_token_hash: str) -> None:
+        await self._session.execute(
+            delete(sessions).where(
+                sessions.c.user_id == user_id, sessions.c.token_hash != keep_token_hash
+            )
+        )
 
 
 class SqlAlchemyFailedAttemptRepository:

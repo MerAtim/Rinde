@@ -37,11 +37,13 @@ from rinde.auth.api.errors import auth_error_handler
 from rinde.auth.api.identity import identify_user
 from rinde.auth.api.router import router as auth_router
 from rinde.auth.application.dependencies import AuthServices
+from rinde.auth.application.ports import SecretCipher
 from rinde.auth.application.unit import AuthUnitFactory
 from rinde.auth.domain.errors import AuthError
 from rinde.auth.infrastructure.argon2_hasher import Argon2PasswordHasher
 from rinde.auth.infrastructure.factory import SqlAlchemyAuthUnitFactory
 from rinde.auth.infrastructure.pwned_passwords import PwnedPasswordsChecker
+from rinde.auth.infrastructure.secret_cipher import AesGcmSecretCipher, UnavailableSecretCipher
 from rinde.auth.infrastructure.security_log import LoggingSecurityLog
 from rinde.auth.infrastructure.system import SecureRandomSecrets
 from rinde.budgets.api.errors import budgets_error_handler
@@ -251,6 +253,7 @@ def create_app(  # noqa: PLR0913, PLR0915
                     SystemClock(),
                 ),
                 security_log=LoggingSecurityLog(),
+                cipher=_secret_cipher(config),
             ),
         )
 
@@ -319,6 +322,12 @@ def _add_middlewares(app: FastAPI, config: Settings) -> None:
     elif config.is_production:
         msg = "En producción hace falta RINDE_ORIGIN_SECRET (ADR-0032)"
         raise RuntimeError(msg)
+
+
+def _secret_cipher(config: Settings) -> SecretCipher:
+    """Sin clave, solo fuera de producción: la verificación en dos pasos falla cerrado."""
+    key = config.two_factor_key_bytes
+    return AesGcmSecretCipher(key) if key is not None else UnavailableSecretCipher()
 
 
 def _sql_rates(

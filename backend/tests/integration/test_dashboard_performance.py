@@ -32,6 +32,7 @@ from rinde.accounts.infrastructure.tables import accounts
 from rinde.auth.application.dependencies import AuthServices
 from rinde.auth.infrastructure.argon2_hasher import Argon2PasswordHasher
 from rinde.auth.infrastructure.factory import SqlAlchemyAuthUnitFactory
+from rinde.auth.infrastructure.secret_cipher import UnavailableSecretCipher
 from rinde.auth.infrastructure.system import SecureRandomSecrets
 from rinde.auth.infrastructure.tables import users
 from rinde.config import Settings
@@ -205,6 +206,7 @@ async def test_the_dashboard_answers_under_300_ms_at_p95(
                 session_ttl=timedelta(days=1),
                 demo_seeder=RecordingSeeder(),
                 security_log=RecordingSecurityLog(),
+                cipher=UnavailableSecretCipher(),
             ),
         ),
         rates_factory=SqlAlchemyRatesUnitFactory(sessionmaker, no_network, no_network, clock),

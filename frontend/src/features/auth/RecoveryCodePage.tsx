@@ -106,8 +106,8 @@ export function RecoveryCodePage() {
           <Button
             isDisabled={!saved}
             onPress={() => {
-              // Una cuenta recién registrada nunca es demo.
-              setSession({ username, demo_expires_at: null });
+              // Una cuenta recién registrada nunca es demo ni tiene segundo factor.
+              setSession({ username, demo_expires_at: null, two_factor_enabled: false });
               void navigate("/", { replace: true });
             }}
           >

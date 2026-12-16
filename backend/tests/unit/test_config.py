@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from pydantic import SecretStr, ValidationError
 
@@ -33,12 +35,15 @@ def test_database_url_never_appears_in_repr() -> None:
 
 
 ORIGIN_SECRET = "s" * 32
+# 32 bytes en Base64 URL, como los imprime secrets.token_urlsafe(32).
+TWO_FACTOR_KEY = "k" * 43
 
 
 def test_reads_configuration_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RINDE_DATABASE_URL", SECRET_URL)
     monkeypatch.setenv("RINDE_ENVIRONMENT", "production")
     monkeypatch.setenv("RINDE_ORIGIN_SECRET", ORIGIN_SECRET)
+    monkeypatch.setenv("RINDE_TWO_FACTOR_KEY", TWO_FACTOR_KEY)
     get_settings.cache_clear()
 
     settings = get_settings()
@@ -75,3 +80,44 @@ def test_several_origin_secrets_separated_by_comma_for_rotation() -> None:
 
     assert settings.origin_secrets == (ORIGIN_SECRET, "t" * 32)
     assert ORIGIN_SECRET not in repr(settings)
+
+
+def test_production_does_not_start_without_two_factor_key() -> None:
+    """ADR-0038: sin la clave, quien activó el segundo factor no podría entrar."""
+    with pytest.raises(ValidationError, match="RINDE_TWO_FACTOR_KEY"):
+        Settings(
+            environment="production",
+            database_url=SecretStr(SECRET_URL),
+            origin_secret=SecretStr(ORIGIN_SECRET),
+        )
+
+
+def test_two_factor_key_is_optional_outside_production() -> None:
+    assert Settings(database_url=SecretStr(SECRET_URL)).two_factor_key_bytes is None
+
+
+def test_two_factor_key_decodes_to_32_bytes_with_or_without_padding() -> None:
+    key = bytes(range(32))
+    encoded = base64.urlsafe_b64encode(key).decode()
+
+    for value in (encoded, encoded.rstrip("=")):
+        settings = Settings(database_url=SecretStr(SECRET_URL), two_factor_key=SecretStr(value))
+        assert settings.two_factor_key_bytes == key
+
+
+# Un carácter inválido en medio de 43 válidos: con la decodificación laxa se
+# descartaría y la clave seguiría teniendo 32 bytes.
+@pytest.mark.parametrize(
+    "value", ["corta", "k" * 21 + "!" + "k" * 22, "k" * 21 + "+" + "k" * 21, "k" * 60]
+)
+def test_rejects_a_two_factor_key_that_is_not_32_bytes(value: str) -> None:
+    with pytest.raises(ValidationError, match="token_urlsafe"):
+        Settings(database_url=SecretStr(SECRET_URL), two_factor_key=SecretStr(value))
+
+
+def test_two_factor_key_never_appears_in_repr() -> None:
+    settings = Settings(
+        database_url=SecretStr(SECRET_URL), two_factor_key=SecretStr(TWO_FACTOR_KEY)
+    )
+
+    assert TWO_FACTOR_KEY not in repr(settings)

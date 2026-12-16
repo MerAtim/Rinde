@@ -210,3 +210,110 @@ async def test_the_database_keeps_demo_names_and_expiry_together(
                 demo_expires_at=expires_at,
             )
         )
+
+
+async def test_two_factor_state_is_saved_and_read_back(session: AsyncSession) -> None:
+    """ADR-0038: el secreto cifrado entra y sale tal cual, como bytes."""
+    users = SqlAlchemyUserRepository(session)
+    user = _user()
+    await users.add(user)
+
+    await users.update_two_factor(
+        user.id, secret=None, pending_secret=b"\x01pendiente", last_step=None
+    )
+    pending = await users.by_id(user.id)
+    assert pending is not None
+    assert (pending.totp_secret, pending.totp_pending_secret) == (None, b"\x01pendiente")
+
+    await users.update_two_factor(user.id, secret=b"\x01activo", pending_secret=None, last_step=100)
+    active = await users.by_id(user.id)
+    assert active is not None
+    assert active.two_factor_enabled
+    assert (active.totp_secret, active.totp_last_step) == (b"\x01activo", 100)
+
+
+async def test_a_step_is_claimed_only_if_it_is_newer(session: AsyncSession) -> None:
+    users = SqlAlchemyUserRepository(session)
+    user = _user()
+    await users.add(user)
+    await users.update_two_factor(user.id, secret=b"\x01activo", pending_secret=None, last_step=100)
+
+    assert not await users.claim_totp_step(user.id, 100)
+    assert not await users.claim_totp_step(user.id, 99)
+    assert await users.claim_totp_step(user.id, 101)
+    assert not await users.claim_totp_step(user.id, 101)
+    stored = await users.by_id(user.id)
+    assert stored is not None
+    assert stored.totp_last_step == 101
+
+
+async def test_no_step_is_claimed_without_an_active_second_factor(session: AsyncSession) -> None:
+    users = SqlAlchemyUserRepository(session)
+    user = _user()
+    await users.add(user)
+
+    assert not await users.claim_totp_step(user.id, 1)
+
+
+async def test_other_sessions_close_and_the_current_one_stays(session: AsyncSession) -> None:
+    users = SqlAlchemyUserRepository(session)
+    sessions = SqlAlchemySessionRepository(session)
+    user, stranger = _user(), _user("otra.persona")
+    await users.add(user)
+    await users.add(stranger)
+    current, other, foreign = (
+        Session(
+            token_hash=f"{n:064d}",
+            user_id=owner.id,
+            created_at=NOW,
+            expires_at=NOW + timedelta(days=30),
+        )
+        for n, owner in ((1, user), (2, user), (3, stranger))
+    )
+    for opened in (current, other, foreign):
+        await sessions.add(opened)
+
+    await sessions.delete_others_for_user(user.id, keep_token_hash=current.token_hash)
+
+    assert await sessions.by_token_hash(current.token_hash) == current
+    assert await sessions.by_token_hash(other.token_hash) is None
+    assert await sessions.by_token_hash(foreign.token_hash) == foreign
+
+
+@pytest.mark.parametrize(
+    ("values", "constraint"),
+    [
+        ({"totp_secret": b"\x01activo"}, "totp_step_matches_secret"),
+        ({"totp_last_step": 5}, "totp_step_matches_secret"),
+        ({"totp_secret": b"\x01activo", "totp_last_step": -1}, "totp_step_not_negative"),
+    ],
+)
+async def test_the_database_keeps_the_second_factor_consistent(
+    session: AsyncSession, values: dict[str, object], constraint: str
+) -> None:
+    with pytest.raises(IntegrityError, match=constraint):
+        await session.execute(
+            insert(users_table).values(
+                id=uuid4(),
+                username="mechi",
+                password_hash="x",
+                recovery_code_hash="x",
+                created_at=NOW,
+                **values,
+            )
+        )
+
+
+async def test_the_database_rejects_a_second_factor_on_a_demo(session: AsyncSession) -> None:
+    with pytest.raises(IntegrityError, match="demo_without_totp"):
+        await session.execute(
+            insert(users_table).values(
+                id=uuid4(),
+                username="demo-con-totp",
+                password_hash="x",
+                recovery_code_hash="x",
+                created_at=NOW,
+                demo_expires_at=NOW + timedelta(hours=2),
+                totp_pending_secret=b"\x01pendiente",
+            )
+        )

@@ -1,4 +1,10 @@
-"""Caso de uso: iniciar sesión sin revelar si la cuenta existe."""
+"""Caso de uso: iniciar sesión sin revelar si la cuenta existe.
+
+Con la verificación en dos pasos activa, la contraseña sola no alcanza: hace
+falta además un código de la app (ADR-0038). Va todo en un mismo pedido. Si
+falta el código, se responde que hace falta y la pantalla lo pide; no queda
+ninguna sesión a medio abrir esperando el segundo paso.
+"""
 
 from rinde.auth.application.dependencies import AuthDependencies
 from rinde.auth.application.ports import ClientAction, SecurityEvent
@@ -9,8 +15,10 @@ from rinde.auth.application.sessions import (
     known_account,
     record_failure,
 )
+from rinde.auth.application.two_factor import consume_code
 from rinde.auth.domain.errors import (
     InvalidCredentialsError,
+    TwoFactorRequiredError,
     UsernameInvalidError,
     UsernameReservedError,
 )
@@ -23,7 +31,14 @@ class LoginUser:
         self._deps = deps
         self._issuer = issuer
 
-    async def execute(self, raw_username: str, password: str, client: str | None = None) -> str:
+    async def execute(
+        self,
+        raw_username: str,
+        password: str,
+        client: str | None = None,
+        *,
+        two_factor_code: str | None = None,
+    ) -> str:
         """Devuelve el token de la sesión nueva."""
         deps = self._deps
         hasher = deps.services.hasher
@@ -49,6 +64,14 @@ class LoginUser:
             await record_failure(deps, username)
             security_log.record(SecurityEvent.LOGIN_FAILED, *known_account(user), client=client)
             raise InvalidCredentialsError
+
+        if user.two_factor_enabled:
+            # Decir que falta el código confirma que la contraseña es correcta.
+            # Es inevitable con un segundo factor, y los topes por cuenta y por
+            # origen siguen contando: no sirve para probar contraseñas.
+            if not two_factor_code:
+                raise TwoFactorRequiredError
+            await consume_code(deps, user, two_factor_code, client)
 
         if hasher.needs_rehash(user.password_hash):
             await deps.users.update_password_hash(user.id, await hasher.hash(normalized))

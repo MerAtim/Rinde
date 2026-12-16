@@ -23,7 +23,7 @@ from rinde.auth.application.ports import (
     Session,
 )
 from rinde.auth.application.unit import AuthUnit, build_auth_unit
-from rinde.auth.domain.errors import UsernameTakenError
+from rinde.auth.domain.errors import TwoFactorUnavailableError, UsernameTakenError
 from rinde.auth.domain.user import User
 from rinde.auth.domain.username import Username
 from rinde.budgets.application.unit import BudgetsGateways, BudgetsUnit, build_budgets_unit
@@ -137,6 +137,35 @@ class FakeSecrets:
         self._counter += 1
         return f"{self._counter:010d}"
 
+    def totp_secret(self) -> bytes:
+        # El secreto de los vectores de prueba de la RFC 6238: los tests calculan
+        # el código del momento con `hotp`, como lo haría la app del celular.
+        return TOTP_TEST_SECRET
+
+
+TOTP_TEST_SECRET = b"12345678901234567890"
+# El mismo en Base32, como lo muestra la pantalla para cargarlo a mano. Es el
+# vector público de la RFC 6238, no un secreto de verdad.
+RFC_6238_BASE32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+
+
+class FakeCipher:
+    """Cifrado legible para tests, que igual exige el mismo contexto al abrir."""
+
+    def __init__(self) -> None:
+        self.available = True
+
+    def seal(self, plaintext: bytes, *, context: bytes) -> bytes:
+        if not self.available:
+            raise TwoFactorUnavailableError
+        return b"sealed:" + context.hex().encode() + b":" + plaintext
+
+    def open(self, sealed: bytes, *, context: bytes) -> bytes:
+        prefix = b"sealed:" + context.hex().encode() + b":"
+        if not self.available or not sealed.startswith(prefix):
+            raise TwoFactorUnavailableError
+        return sealed.removeprefix(prefix)
+
 
 class InMemoryUsers:
     def __init__(self) -> None:
@@ -167,6 +196,28 @@ class InMemoryUsers:
             recovery_code_hash=recovery_code_hash,
         )
 
+    async def update_two_factor(
+        self,
+        user_id: UUID,
+        *,
+        secret: bytes | None,
+        pending_secret: bytes | None,
+        last_step: int | None,
+    ) -> None:
+        self.store[user_id] = replace(
+            self.store[user_id],
+            totp_secret=secret,
+            totp_pending_secret=pending_secret,
+            totp_last_step=last_step,
+        )
+
+    async def claim_totp_step(self, user_id: UUID, step: int) -> bool:
+        user = self.store[user_id]
+        if user.totp_secret is None or user.totp_last_step is None or user.totp_last_step >= step:
+            return False
+        self.store[user_id] = replace(user, totp_last_step=step)
+        return True
+
     async def lock_demos(self) -> None:
         self.demo_locks += 1
 
@@ -196,6 +247,13 @@ class InMemorySessions:
 
     async def delete_all_for_user(self, user_id: UUID) -> None:
         self.store = {key: s for key, s in self.store.items() if s.user_id != user_id}
+
+    async def delete_others_for_user(self, user_id: UUID, *, keep_token_hash: str) -> None:
+        self.store = {
+            key: s
+            for key, s in self.store.items()
+            if s.user_id != user_id or key == keep_token_hash
+        }
 
 
 class InMemoryFailedAttempts:
@@ -290,6 +348,7 @@ class InMemoryAuthUnitFactory:
         self.clock = clock or FakeClock()
         self.seeder = seeder or RecordingSeeder()
         self.security_log = RecordingSecurityLog()
+        self.cipher = FakeCipher()
         self.services = AuthServices(
             hasher=self.hasher,
             breaches=FakeBreachChecker(compromised),
@@ -298,6 +357,7 @@ class InMemoryAuthUnitFactory:
             session_ttl=timedelta(days=30),
             demo_seeder=self.seeder,
             security_log=self.security_log,
+            cipher=self.cipher,
         )
 
     @asynccontextmanager
