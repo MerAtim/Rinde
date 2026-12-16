@@ -5,8 +5,10 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from rinde.auth.application.dependencies import AuthDependencies
-from rinde.auth.application.ports import SecurityDetail, SecurityEvent, Session
-from rinde.auth.domain.errors import TooManyAttemptsError
+from rinde.auth.application.ports import ClientAction, SecurityDetail, SecurityEvent, Session
+from rinde.auth.application.rate_limits import ensure_client_under_limit, record_client_action
+from rinde.auth.domain.errors import InvalidCredentialsError, TooManyAttemptsError
+from rinde.auth.domain.password_policy import normalize_password
 from rinde.auth.domain.user import User
 from rinde.auth.domain.username import Username
 
@@ -70,3 +72,33 @@ async def record_failure(deps: AuthDependencies, username: Username) -> None:
     await deps.failed_attempts.record(username, now)
     await deps.failed_attempts.purge_before(now - ATTEMPT_WINDOW)
     await deps.transaction.commit()
+
+
+async def ensure_attempts_allowed(deps: AuthDependencies, user: User, client: str | None) -> None:
+    """Los topes del inicio de sesión, por cuenta y por origen, antes de probar un secreto."""
+    await ensure_not_locked(deps, user.username, user, client)
+    await ensure_client_under_limit(deps, ClientAction.LOGIN_FAILURE, client)
+
+
+async def record_rejected_secret(deps: AuthDependencies, user: User, client: str | None) -> None:
+    """Un secreto equivocado cuenta para los mismos topes, por cuenta y por origen."""
+    await record_client_action(deps, ClientAction.LOGIN_FAILURE, client)
+    await record_failure(deps, user.username)
+
+
+async def reauthenticate(
+    deps: AuthDependencies, user: User, password: str, client: str | None
+) -> None:
+    """Confirma con la contraseña una operación sensible, como pide OWASP ASVS.
+
+    Así una sesión olvidada abierta no alcanza para borrar la cuenta ni para
+    cambiar cómo se entra. La contraseña es una más para adivinar: cuenta para
+    los mismos topes que el inicio de sesión.
+    """
+    await ensure_attempts_allowed(deps, user, client)
+    if not await deps.services.hasher.verify(user.password_hash, normalize_password(password)):
+        await record_rejected_secret(deps, user, client)
+        deps.services.security_log.record(
+            SecurityEvent.REAUTHENTICATION_FAILED, user.id, client=client
+        )
+        raise InvalidCredentialsError

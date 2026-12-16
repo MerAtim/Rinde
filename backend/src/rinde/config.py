@@ -1,5 +1,7 @@
 """Configuración de la aplicación, leída de variables de entorno con prefijo RINDE_."""
 
+import base64
+import re
 from functools import lru_cache
 from typing import Literal, Self
 
@@ -8,6 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DATABASE_DRIVER = "postgresql+psycopg://"
 _MIN_ORIGIN_SECRET_LENGTH = 32
+_TWO_FACTOR_KEY_BYTES = 32
+# 32 bytes son 43 caracteres de Base64 URL, más un "=" de relleno opcional.
+_TWO_FACTOR_KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}=?")
 
 
 class Settings(BaseSettings):
@@ -35,6 +40,10 @@ class Settings(BaseSettings):
     # Secreto que manda el Worker de Cloudflare (ADR-0032). Varios separados por
     # coma, para rotarlo sin corte. Obligatorio en producción.
     origin_secret: SecretStr | None = None
+    # Clave de AES-256-GCM que cifra los secretos de la verificación en dos
+    # pasos (ADR-0038): 32 bytes en Base64 URL. Obligatoria en producción;
+    # sin ella, fuera de producción, la verificación en dos pasos no está.
+    two_factor_key: SecretStr | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -54,12 +63,28 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return value
 
+    @field_validator("two_factor_key")
+    @classmethod
+    def _require_valid_two_factor_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            _decode_key(value)
+        return value
+
     @model_validator(mode="after")
     def _require_origin_secret_in_production(self) -> Self:
         # Seguro por defecto: sin el secreto, la API de producción quedaría
         # abierta a quien la llame directo, así que no arranca.
         if self.is_production and self.origin_secret is None:
             msg = "En producción hace falta RINDE_ORIGIN_SECRET (ADR-0032)"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _require_two_factor_key_in_production(self) -> Self:
+        # Sin la clave, quien activó la verificación en dos pasos no podría
+        # entrar: mejor que la API no arranque y el error se vea en el despliegue.
+        if self.is_production and self.two_factor_key is None:
+            msg = "En producción hace falta RINDE_TWO_FACTOR_KEY (ADR-0038)"
             raise ValueError(msg)
         return self
 
@@ -70,6 +95,10 @@ class Settings(BaseSettings):
     @property
     def origin_secrets(self) -> tuple[str, ...]:
         return _split(self.origin_secret) if self.origin_secret is not None else ()
+
+    @property
+    def two_factor_key_bytes(self) -> bytes | None:
+        return _decode_key(self.two_factor_key) if self.two_factor_key is not None else None
 
 
 class MigrationSettings(BaseSettings):
@@ -95,6 +124,23 @@ def _require_psycopg_driver(value: SecretStr, variable: str) -> SecretStr:
         msg = f"{variable} debe usar el driver {_DATABASE_DRIVER}"
         raise ValueError(msg)
     return value
+
+
+def _decode_key(value: SecretStr) -> bytes:
+    """Base64 URL, con o sin relleno: lo que imprime `secrets.token_urlsafe(32)`.
+
+    Se valida la forma antes de decodificar: el decodificador de Python
+    descarta en silencio los caracteres que no reconoce, y una clave mal
+    copiada tiene que ser un error, no otra clave.
+    """
+    encoded = value.get_secret_value().strip()
+    if not _TWO_FACTOR_KEY_PATTERN.fullmatch(encoded):
+        msg = (
+            f"RINDE_TWO_FACTOR_KEY tiene que ser {_TWO_FACTOR_KEY_BYTES} bytes en Base64 URL; "
+            'se genera con: python -c "import secrets; print(secrets.token_urlsafe(32))"'
+        )
+        raise ValueError(msg)
+    return base64.urlsafe_b64decode(encoded.rstrip("=") + "=")
 
 
 def _split(value: SecretStr) -> tuple[str, ...]:

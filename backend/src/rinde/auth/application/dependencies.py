@@ -10,6 +10,7 @@ from rinde.auth.application.ports import (
     DemoSeeder,
     FailedAttemptRepository,
     PasswordHasher,
+    SecretCipher,
     SecretGenerator,
     SecurityLog,
     SessionRepository,
@@ -29,6 +30,7 @@ class AuthServices:
     session_ttl: timedelta
     demo_seeder: DemoSeeder
     security_log: SecurityLog
+    cipher: SecretCipher
 
 
 @dataclass(frozen=True, slots=True)

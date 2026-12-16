@@ -6,6 +6,8 @@ requires-python = ">=3.15"
 dependencies = [
     "alembic>=1.19.2",
     "argon2-cffi>=25.1.0",
+    # AES-GCM para cifrar el secreto de la verificación en dos pasos (ADR-0038).
+    "cryptography>=50.0.2",
     "fastapi>=0.141.1",
     "httpx>=0.28.1",
     "pdfplumber>=0.11.10",

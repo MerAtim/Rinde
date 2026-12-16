@@ -90,7 +90,7 @@ def test_a_demo_opens_a_session_that_lasts_as_long_as_the_demo(client: TestClien
         "samesite=strict",
     ):
         assert attribute in cookie
-    assert client.get("/api/auth/me").json() == body
+    assert client.get("/api/auth/me").json() == {**body, "two_factor_enabled": False}
 
 
 def test_a_demo_comes_with_three_months_of_data_an_alert_and_nothing_in_the_future(

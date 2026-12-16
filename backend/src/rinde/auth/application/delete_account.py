@@ -9,15 +9,9 @@ olvidada abierta no alcanza para borrar la cuenta de otro.
 from uuid import UUID
 
 from rinde.auth.application.dependencies import AuthDependencies
-from rinde.auth.application.ports import ClientAction, SecurityEvent
-from rinde.auth.application.rate_limits import ensure_client_under_limit, record_client_action
-from rinde.auth.application.sessions import ensure_not_locked, record_failure
-from rinde.auth.domain.errors import (
-    DemoNotDeletableError,
-    InvalidCredentialsError,
-    NotAuthenticatedError,
-)
-from rinde.auth.domain.password_policy import normalize_password
+from rinde.auth.application.ports import SecurityEvent
+from rinde.auth.application.sessions import reauthenticate
+from rinde.auth.domain.errors import DemoNotDeletableError, NotAuthenticatedError
 
 
 class DeleteAccount:
@@ -26,25 +20,13 @@ class DeleteAccount:
 
     async def execute(self, user_id: UUID, password: str, client: str | None = None) -> None:
         deps = self._deps
-        hasher = deps.services.hasher
 
         user = await deps.users.by_id(user_id)
         if user is None:
             raise NotAuthenticatedError
         if user.is_demo:
             raise DemoNotDeletableError
-
-        # La confirmación es una contraseña más para adivinar: cuenta para los
-        # mismos topes que el inicio de sesión, por cuenta y por origen.
-        await ensure_not_locked(deps, user.username, user, client)
-        await ensure_client_under_limit(deps, ClientAction.LOGIN_FAILURE, client)
-        if not await hasher.verify(user.password_hash, normalize_password(password)):
-            await record_client_action(deps, ClientAction.LOGIN_FAILURE, client)
-            await record_failure(deps, user.username)
-            deps.services.security_log.record(
-                SecurityEvent.REAUTHENTICATION_FAILED, user.id, client=client
-            )
-            raise InvalidCredentialsError
+        await reauthenticate(deps, user, password, client)
 
         # La base borra las sesiones en cascada; se borran también acá para que
         # el caso de uso no dependa de cómo guarde los datos cada repositorio.

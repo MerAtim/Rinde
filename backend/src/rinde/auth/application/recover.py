@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from rinde.auth.application.dependencies import AuthDependencies
-from rinde.auth.application.ports import ClientAction, SecurityEvent
+from rinde.auth.application.ports import ClientAction, SecurityDetail, SecurityEvent
 from rinde.auth.application.rate_limits import ensure_client_under_limit, record_client_action
 from rinde.auth.application.sessions import (
     SessionIssuer,
@@ -79,10 +79,23 @@ class RecoverAccount:
             password_hash=await hasher.hash(normalized),
             recovery_code_hash=await hasher.hash(new_symbols),
         )
+        # El código de recuperación es el respaldo del segundo factor: quien lo
+        # usa puede haber perdido el celular. Apagar la verificación no le da
+        # nada a un atacante que ya tiene el código, porque con él cambia la
+        # contraseña igual (ADR-0038). Se puede volver a activar enseguida.
+        had_two_factor = user.two_factor_enabled
+        if had_two_factor or user.totp_pending_secret is not None:
+            await deps.users.update_two_factor(
+                user.id, secret=None, pending_secret=None, last_step=None
+            )
         # La cuenta pudo estar comprometida: se cierran todas las sesiones abiertas.
         await deps.sessions.delete_all_for_user(user.id)
         await deps.failed_attempts.clear(username)
         token = await self._issuer.issue(user.id)
         await deps.transaction.commit()
         security_log.record(SecurityEvent.PASSWORD_CHANGED, user.id, client=client)
+        if had_two_factor:
+            security_log.record(
+                SecurityEvent.TWO_FACTOR_DISABLED, user.id, SecurityDetail.RECOVERY, client=client
+            )
         return Recovery(recovery_code=format_recovery_code(new_symbols), session_token=token)

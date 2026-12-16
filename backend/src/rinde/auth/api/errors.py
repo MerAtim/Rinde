@@ -11,6 +11,13 @@ from rinde.auth.domain.errors import (
     InvalidRecoveryCodeError,
     NotAuthenticatedError,
     TooManyAttemptsError,
+    TwoFactorAlreadyEnabledError,
+    TwoFactorCodeInvalidError,
+    TwoFactorNotEnabledError,
+    TwoFactorNotForDemoError,
+    TwoFactorRequiredError,
+    TwoFactorSetupMissingError,
+    TwoFactorUnavailableError,
     UsernameTakenError,
 )
 
@@ -19,11 +26,18 @@ _UNPROCESSABLE = 422
 _STATUS_BY_ERROR: tuple[tuple[type[AuthError], int], ...] = (
     (UsernameTakenError, status.HTTP_409_CONFLICT),
     (DemoNotDeletableError, status.HTTP_409_CONFLICT),
+    (TwoFactorAlreadyEnabledError, status.HTTP_409_CONFLICT),
+    (TwoFactorNotEnabledError, status.HTTP_409_CONFLICT),
+    (TwoFactorSetupMissingError, status.HTTP_409_CONFLICT),
+    (TwoFactorNotForDemoError, status.HTTP_409_CONFLICT),
+    (TwoFactorRequiredError, status.HTTP_401_UNAUTHORIZED),
+    (TwoFactorCodeInvalidError, status.HTTP_401_UNAUTHORIZED),
     (InvalidCredentialsError, status.HTTP_401_UNAUTHORIZED),
     (InvalidRecoveryCodeError, status.HTTP_401_UNAUTHORIZED),
     (NotAuthenticatedError, status.HTTP_401_UNAUTHORIZED),
     (TooManyAttemptsError, status.HTTP_429_TOO_MANY_REQUESTS),
     (DemoUnavailableError, status.HTTP_503_SERVICE_UNAVAILABLE),
+    (TwoFactorUnavailableError, status.HTTP_503_SERVICE_UNAVAILABLE),
 )
 
 

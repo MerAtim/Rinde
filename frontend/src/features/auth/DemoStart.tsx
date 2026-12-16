@@ -17,10 +17,11 @@ export function DemoStart() {
   const setSession = useSetSession();
   const demo = useMutation({
     mutationFn: startDemo,
-    // La respuesta trae lo mismo que /me: no hace falta otra vuelta al servidor.
+    // La respuesta trae casi lo mismo que /me: no hace falta otra vuelta al
+    // servidor, porque una demo nunca tiene verificación en dos pasos.
     // Una demo puede seguir en las pantallas de ingreso, así que se va al inicio a mano.
     onSuccess: (session) => {
-      setSession(session);
+      setSession({ ...session, two_factor_enabled: false });
       void navigate("/", { replace: true });
     },
   });

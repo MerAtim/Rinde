@@ -163,6 +163,10 @@ LEFT_OUT: dict[str, dict[str, str]] = {
         "password_hash": "verifica a la persona, no es un dato suyo; exportarlo deja atacarlo "
         "sin conexión a quien robe el archivo",
         "recovery_code_hash": "lo mismo que el hash de la contraseña",
+        "totp_secret": "genera los códigos del segundo factor: quien robe el archivo "
+        "podría generarlos también (ADR-0038)",
+        "totp_pending_secret": "lo mismo que el secreto activo",
+        "totp_last_step": "dato técnico para que un código no se use dos veces",
     },
     "user_preferences": {"owner_id": OWNER},
     "accounts": {"owner_id": OWNER},
