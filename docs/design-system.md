@@ -139,6 +139,7 @@ Se construyen sobre React Aria cuando una pantalla los necesita, cada uno con te
 | Vista previa de importación | Una fila por línea del archivo, en `surface-container`; la que entra, un escalón más y con la casilla marcada. Monto con signo y flecha, y el estado de duplicado en un chip con ícono y texto. La categoría tiene etiqueta visible corta ("Categoría") y un nombre accesible con la descripción, para que cada campo se distinga en el lector de pantalla (ADR-0023). Debajo, "Recordar" abre el texto de la regla, y la ayuda del campo dice qué regla eligió cada categoría (ADR-0024). |
 | Alerta de presupuesto | Fila de lista en `surface-container`; sin leer, un escalón más (`surface-container-high`) y la etiqueta "Nueva" con un punto. El umbral va en el mismo chip que el estado del presupuesto, con ícono y texto (ADR-0022). |
 | Diálogo | `shape-dialog`, elevación 5, velo con vidrio. Solo para acciones irreversibles. |
+| Código QR | SVG de un solo trazo, 12 rem, `--rinde-shape-badge`, con cuatro módulos de margen. Siempre `--rinde-qr-dark` sobre `--rinde-qr-light`, también en el tema oscuro: la norma lo define oscuro sobre claro y no todos los lectores aceptan uno invertido. Lleva nombre accesible y, al lado, el mismo contenido en texto para quien no puede escanearlo (ADR-0038). |
 | Hoja inferior | Solo en pantallas chicas; el botón dice el resultado ("Ver 42 movimientos"). |
 | Navigation rail | 88 px; en pantallas chicas pasa a barra inferior. |
 

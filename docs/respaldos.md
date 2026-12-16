@@ -29,6 +29,10 @@ El primer comando pide la frase de contraseña. El segundo deja la clave públic
 
 Si la privada se filtró o se perdió, se genera una nueva, se reemplaza `clave-publica.asc` por PR y se corre el workflow a mano. Si se filtró, las copias viejas cifradas con ella se borran desde la pestaña Actions.
 
+### La otra clave: la de la verificación en dos pasos
+
+Los secretos de la verificación en dos pasos van cifrados dentro de la base, con `RINDE_TWO_FACTOR_KEY`, una variable de entorno de Render ([ADR-0038](adr/0038-verificacion-en-dos-pasos.md)). Esa clave **no** está en las copias. Una base restaurada solo sirve completa con la misma clave: con otra, quien tenga la verificación activa no puede entrar hasta usar su código de recuperación, que la apaga. Por eso la clave también se guarda en el gestor de contraseñas, junto a la privada de los respaldos.
+
 ## Restaurar
 
 ### 1. Descargar una copia
@@ -87,7 +91,7 @@ En Neon los roles son de cada rama: si la base nueva está en la misma rama, `ri
 ### 6. Verificar y cambiar
 
 * `SELECT version_num FROM alembic_version` da la misma migración que dice el log del workflow para esa copia.
-* Se entra a la app con una cuenta conocida y se ven sus movimientos.
+* Se entra a la app con una cuenta conocida y se ven sus movimientos. Si esa cuenta tiene la verificación en dos pasos, el código de la app tiene que funcionar: prueba que `RINDE_TWO_FACTOR_KEY` es la misma.
 
 Si está bien, se cambian las URLs por las de la base restaurada: `RINDE_DATABASE_URL` (con `rinde_api`) en Render y en el entorno `produccion` de GitHub, y `RINDE_MIGRATIONS_DATABASE_URL` (con el dueño) en ese mismo entorno. Las dos empiezan con `postgresql+psycopg://`, no con el `postgresql://` que da Neon: sin el driver la API no arranca. Antes de cargarlas se prueban como dice el paso 5 de la puesta en marcha del ADR-0037. Después se vuelve a desplegar.
 
