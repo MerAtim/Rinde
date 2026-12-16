@@ -60,6 +60,11 @@
   --rinde-chart-mark: #4fb8ac;
   --rinde-chart-grid: #262c35;
 
+  /* Códigos QR: oscuro sobre claro en los dos temas. La norma (ISO/IEC 18004)
+     los define así, y no todos los lectores aceptan uno invertido. */
+  --rinde-qr-dark: #000000;
+  --rinde-qr-light: #ffffff;
+
   /* Vidrio, velos y filo de luz */
   --rinde-glass: #13161bc7;
   --rinde-scrim: #05070ab3;

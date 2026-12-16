@@ -1,0 +1,14 @@
+.qr {
+  display: block;
+  width: 12rem;
+  height: 12rem;
+  border-radius: var(--rinde-shape-badge);
+}
+
+.light {
+  fill: var(--rinde-qr-light);
+}
+
+.dark {
+  fill: var(--rinde-qr-dark);
+}

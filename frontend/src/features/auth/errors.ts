@@ -1,6 +1,6 @@
 import { type AuthErrorCode, isAuthApiError } from "./api";
 
-export type AuthField = "username" | "password" | "recoveryCode";
+export type AuthField = "username" | "password" | "recoveryCode" | "twoFactorCode";
 
 // Cada error aparece junto al campo que lo causa; el resto, arriba del formulario.
 const FIELD_BY_CODE: Partial<Record<AuthErrorCode, AuthField>> = {
@@ -15,6 +15,8 @@ const FIELD_BY_CODE: Partial<Record<AuthErrorCode, AuthField>> = {
   PASSWORD_TOO_SIMPLE: "password",
   PASSWORD_COMPROMISED: "password",
   RECOVERY_CODE_REQUIRED: "recoveryCode",
+  TWO_FACTOR_CODE_REQUIRED: "twoFactorCode",
+  TWO_FACTOR_CODE_INVALID: "twoFactorCode",
 };
 
 export function errorCodeOf(error: unknown): AuthErrorCode | null {

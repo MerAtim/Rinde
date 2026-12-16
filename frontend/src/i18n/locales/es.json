@@ -59,7 +59,9 @@
       "newPassword": "Contraseña nueva",
       "passwordHelp": "{{length}} de {{min}} caracteres como mínimo. Una frase es más segura y fácil de recordar: «mi gato come fideos los martes».",
       "recoveryCode": "Código de recuperación",
-      "recoveryCodeHelp": "Son 20 letras y números. Podés escribirlo con o sin guiones."
+      "recoveryCodeHelp": "Son 20 letras y números. Podés escribirlo con o sin guiones.",
+      "twoFactorCode": "Código de verificación",
+      "twoFactorCodeHelp": "Los 6 números que muestra tu app ahora."
     },
     "showPassword": "Mostrar la contraseña",
     "hidePassword": "Ocultar la contraseña",
@@ -81,11 +83,12 @@
       "goRecover": "Usá tu código de recuperación",
       "noAccount": "¿No tenés cuenta?",
       "goSignup": "Creá una",
-      "accountDeleted": "Borramos tu cuenta y todos tus datos."
+      "accountDeleted": "Borramos tu cuenta y todos tus datos.",
+      "twoFactorNotice": "Tu cuenta tiene la verificación en dos pasos. Ingresá el código de 6 dígitos de tu app de autenticación."
     },
     "recover": {
       "title": "Recuperá tu cuenta",
-      "subtitle": "Con el código que guardaste al crearla. Vas a elegir una contraseña nueva y todas las sesiones abiertas se van a cerrar.",
+      "subtitle": "Con el código que guardaste al crearla. Vas a elegir una contraseña nueva, todas las sesiones abiertas se van a cerrar y, si tenías la verificación en dos pasos, se desactiva.",
       "submit": "Cambiar la contraseña",
       "submitting": "Cambiando la contraseña…",
       "back": "Volver a ingresar"
@@ -144,7 +147,15 @@
       "CSRF_REJECTED": "No pudimos validar el pedido. Recargá la página y probá de nuevo.",
       "NETWORK_ERROR": "No hay conexión con Rinde. Revisá tu internet y probá de nuevo.",
       "UNKNOWN_ERROR": "Algo salió mal. Probá de nuevo en un momento.",
-      "DEMO_NOT_DELETABLE": "Una demo no se borra a mano: se borra sola cuando vence."
+      "DEMO_NOT_DELETABLE": "Una demo no se borra a mano: se borra sola cuando vence.",
+      "TWO_FACTOR_CODE_REQUIRED": "Ingresá el código de 6 dígitos de tu app.",
+      "TWO_FACTOR_REQUIRED": "Ingresá el código de 6 dígitos de tu app.",
+      "TWO_FACTOR_CODE_INVALID": "El código no es correcto o ya se usó. Esperá a que la app muestre el siguiente y probá de nuevo.",
+      "TWO_FACTOR_ALREADY_ENABLED": "La verificación en dos pasos ya está activa.",
+      "TWO_FACTOR_NOT_ENABLED": "La verificación en dos pasos no está activa.",
+      "TWO_FACTOR_SETUP_MISSING": "La activación quedó a medias. Empezá de nuevo.",
+      "TWO_FACTOR_NOT_FOR_DEMO": "La demo no tiene verificación en dos pasos.",
+      "TWO_FACTOR_UNAVAILABLE": "La verificación en dos pasos no está disponible en este momento. Probá de nuevo más tarde."
     }
   },
   "accounts": {
@@ -473,6 +484,37 @@
       "errors": {
         "NETWORK_ERROR": "No hay conexión con Rinde. Revisá tu internet y probá de nuevo.",
         "UNKNOWN_ERROR": "No pudimos preparar el archivo. Probá de nuevo en un momento."
+      }
+    },
+    "twoFactor": {
+      "title": "Verificación en dos pasos",
+      "descriptionOff": "Además de la contraseña, Rinde te va a pedir un código de 6 dígitos de una app de autenticación, como Google Authenticator, Aegis o 1Password. Si alguien consigue tu contraseña, sin tu celular no entra.",
+      "descriptionOn": "Para entrar hacen falta tu contraseña y un código de tu app. Si perdés el celular, entrá con tu código de recuperación: eso la desactiva.",
+      "statusOn": "Activa",
+      "demo": "La demo no tiene verificación en dos pasos.",
+      "start": "Activar la verificación",
+      "confirmPassword": "Para empezar, confirmá tu contraseña.",
+      "password": "Contraseña",
+      "continue": "Continuar",
+      "continuing": "Verificando…",
+      "cancel": "Cancelar",
+      "scan": "Escaneá este código QR con tu app de autenticación.",
+      "qrLabel": "Código QR para agregar Rinde a tu app de autenticación",
+      "manual": "¿No podés escanearlo? Cargá esta clave a mano:",
+      "enterCode": "Ingresá el código de 6 dígitos que muestra la app.",
+      "code": "Código de verificación",
+      "enable": "Activar",
+      "enabling": "Activando…",
+      "enabled": "Listo: la verificación en dos pasos quedó activa y cerramos las demás sesiones abiertas.",
+      "disable": "Desactivar",
+      "disableIntro": "Para desactivarla, confirmá tu contraseña y un código de la app.",
+      "disabling": "Desactivando…",
+      "disabled": "La verificación en dos pasos quedó desactivada.",
+      "errors": {
+        "PASSWORD_REQUIRED": "Ingresá tu contraseña para confirmar.",
+        "INVALID_CREDENTIALS": "La contraseña no es correcta.",
+        "TWO_FACTOR_CODE_REQUIRED": "Ingresá el código de 6 dígitos de tu app.",
+        "TWO_FACTOR_CODE_INVALID": "El código no es correcto o ya se usó. Esperá el siguiente y probá de nuevo."
       }
     },
     "delete": {
