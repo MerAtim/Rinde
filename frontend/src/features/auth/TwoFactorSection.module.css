@@ -1,0 +1,71 @@
+.section {
+  display: grid;
+  gap: var(--rinde-space-3);
+  padding-top: var(--rinde-space-5);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rinde-space-3);
+}
+
+.title {
+  font: 500 22px/28px var(--md-ref-typeface-plain);
+}
+
+.text {
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+}
+
+.notice {
+  color: var(--md-sys-color-on-surface);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+}
+
+.notice:empty {
+  display: none;
+}
+
+.form {
+  display: grid;
+  gap: var(--rinde-space-4);
+}
+
+.steps {
+  display: grid;
+  gap: var(--rinde-space-5);
+  padding-left: var(--rinde-space-5);
+  list-style: decimal;
+}
+
+/* El <li> queda como ítem de lista para conservar su número; el contenido va adentro. */
+.stepBody {
+  display: grid;
+  gap: var(--rinde-space-3);
+  justify-items: start;
+}
+
+.step::marker {
+  color: var(--md-sys-color-on-surface-variant);
+  font: 500 14px/20px var(--md-ref-typeface-plain);
+}
+
+.secret {
+  color: var(--md-sys-color-on-surface);
+  font: 500 16px/24px var(--md-ref-typeface-plain);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rinde-space-2);
+}

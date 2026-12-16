@@ -59,7 +59,9 @@
       "newPassword": "New password",
       "passwordHelp": "{{length}} of at least {{min}} characters. A phrase is safer and easier to remember: “my cat eats noodles on tuesdays”.",
       "recoveryCode": "Recovery code",
-      "recoveryCodeHelp": "20 letters and numbers. You can type it with or without hyphens."
+      "recoveryCodeHelp": "20 letters and numbers. You can type it with or without hyphens.",
+      "twoFactorCode": "Verification code",
+      "twoFactorCodeHelp": "The 6 digits your app shows right now."
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -81,11 +83,12 @@
       "goRecover": "Use your recovery code",
       "noAccount": "No account yet?",
       "goSignup": "Create one",
-      "accountDeleted": "We deleted your account and all your data."
+      "accountDeleted": "We deleted your account and all your data.",
+      "twoFactorNotice": "Your account has two-step verification. Enter the 6-digit code from your authenticator app."
     },
     "recover": {
       "title": "Recover your account",
-      "subtitle": "With the code you saved when you created it. You will choose a new password and every open session will be closed.",
+      "subtitle": "With the code you saved when you created it. You will choose a new password, every open session will be closed and, if you had two-step verification, it will be turned off.",
       "submit": "Change password",
       "submitting": "Changing password…",
       "back": "Back to sign in"
@@ -144,7 +147,15 @@
       "CSRF_REJECTED": "We could not validate the request. Reload the page and try again.",
       "NETWORK_ERROR": "No connection to Rinde. Check your internet and try again.",
       "UNKNOWN_ERROR": "Something went wrong. Try again in a moment.",
-      "DEMO_NOT_DELETABLE": "A demo can't be deleted by hand: it deletes itself when it expires."
+      "DEMO_NOT_DELETABLE": "A demo can't be deleted by hand: it deletes itself when it expires.",
+      "TWO_FACTOR_CODE_REQUIRED": "Enter the 6-digit code from your app.",
+      "TWO_FACTOR_REQUIRED": "Enter the 6-digit code from your app.",
+      "TWO_FACTOR_CODE_INVALID": "The code is wrong or was already used. Wait for the app to show the next one and try again.",
+      "TWO_FACTOR_ALREADY_ENABLED": "Two-step verification is already on.",
+      "TWO_FACTOR_NOT_ENABLED": "Two-step verification is not on.",
+      "TWO_FACTOR_SETUP_MISSING": "The setup was left halfway. Start again.",
+      "TWO_FACTOR_NOT_FOR_DEMO": "The demo has no two-step verification.",
+      "TWO_FACTOR_UNAVAILABLE": "Two-step verification isn't available right now. Try again later."
     }
   },
   "accounts": {
@@ -473,6 +484,37 @@
       "errors": {
         "NETWORK_ERROR": "Can't reach Rinde. Check your connection and try again.",
         "UNKNOWN_ERROR": "We couldn't prepare the file. Try again in a moment."
+      }
+    },
+    "twoFactor": {
+      "title": "Two-step verification",
+      "descriptionOff": "Besides your password, Rinde will ask for a 6-digit code from an authenticator app, such as Google Authenticator, Aegis or 1Password. If someone gets your password, they can't get in without your phone.",
+      "descriptionOn": "Signing in takes your password and a code from your app. If you lose your phone, sign in with your recovery code: that turns it off.",
+      "statusOn": "On",
+      "demo": "The demo has no two-step verification.",
+      "start": "Turn on verification",
+      "confirmPassword": "To start, confirm your password.",
+      "password": "Password",
+      "continue": "Continue",
+      "continuing": "Checking…",
+      "cancel": "Cancel",
+      "scan": "Scan this QR code with your authenticator app.",
+      "qrLabel": "QR code to add Rinde to your authenticator app",
+      "manual": "Can't scan it? Enter this key by hand:",
+      "enterCode": "Enter the 6-digit code the app shows.",
+      "code": "Verification code",
+      "enable": "Turn on",
+      "enabling": "Turning on…",
+      "enabled": "Done: two-step verification is on and we signed out your other sessions.",
+      "disable": "Turn off",
+      "disableIntro": "To turn it off, confirm your password and a code from the app.",
+      "disabling": "Turning off…",
+      "disabled": "Two-step verification is off.",
+      "errors": {
+        "PASSWORD_REQUIRED": "Enter your password to confirm.",
+        "INVALID_CREDENTIALS": "That password isn't right.",
+        "TWO_FACTOR_CODE_REQUIRED": "Enter the 6-digit code from your app.",
+        "TWO_FACTOR_CODE_INVALID": "The code is wrong or was already used. Wait for the next one and try again."
       }
     },
     "delete": {

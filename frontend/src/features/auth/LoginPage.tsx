@@ -14,6 +14,7 @@ import { AuthLayout } from "./AuthLayout";
 import type { AccountDeletedState } from "./DeleteAccountSection";
 import { DemoStart } from "./DemoStart";
 import { errorCodeOf, fieldOf } from "./errors";
+import { TwoFactorCodeField } from "./TwoFactorCodeField";
 import { SESSION_QUERY_KEY } from "./useSession";
 
 export function LoginPage() {
@@ -23,15 +24,26 @@ export function LoginPage() {
   const accountDeleted = (location.state as Partial<AccountDeletedState> | null)?.accountDeleted;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  // La cuenta pide el segundo paso (ADR-0038): se muestra el campo del código
+  // y el próximo envío lleva los tres datos. No hay sesión a medio abrir.
+  const [needsCode, setNeedsCode] = useState(false);
   const [localError, setLocalError] = useState<AuthErrorCode | null>(null);
 
   const signIn = useMutation({
-    mutationFn: () => login(username, password),
+    mutationFn: () => login(username, password, needsCode ? twoFactorCode : undefined),
     // Al confirmarse la sesión, la ruta de ingreso redirige sola al inicio.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
+    onError: (error) => {
+      if (errorCodeOf(error) === "TWO_FACTOR_REQUIRED") {
+        setNeedsCode(true);
+      }
+    },
   });
 
-  const code = localError ?? errorCodeOf(signIn.error);
+  const serverCode = errorCodeOf(signIn.error);
+  // Que pida el código no es un error: lo dice el aviso de arriba del campo.
+  const code = localError ?? (serverCode === "TWO_FACTOR_REQUIRED" ? null : serverCode);
   const field = code ? fieldOf(code) : null;
   const message = code ? t(`auth.errors.${code}`) : "";
 
@@ -55,6 +67,11 @@ export function LoginPage() {
           </p>
         ) : null}
         {field === "form" ? <Alert>{message}</Alert> : null}
+        {needsCode ? (
+          <p role="status" className={cx(styles.notice)}>
+            {t("auth.login.twoFactorNotice")}
+          </p>
+        ) : null}
         <form
           className={cx(styles.form)}
           noValidate
@@ -65,6 +82,8 @@ export function LoginPage() {
               error = "USERNAME_REQUIRED";
             } else if (!password) {
               error = "PASSWORD_REQUIRED";
+            } else if (needsCode && !twoFactorCode.trim()) {
+              error = "TWO_FACTOR_CODE_REQUIRED";
             }
             setLocalError(error);
             if (!error) {
@@ -77,6 +96,9 @@ export function LoginPage() {
             value={username}
             onChange={(value) => {
               setUsername(value);
+              // Otra cuenta puede no tener el segundo paso: se vuelve a empezar.
+              setNeedsCode(false);
+              setTwoFactorCode("");
               clearErrors();
             }}
             autoComplete="username"
@@ -96,6 +118,19 @@ export function LoginPage() {
             validationBehavior="aria"
             {...(field === "password" ? { errorMessage: message } : {})}
           />
+          {needsCode ? (
+            <TwoFactorCodeField
+              label={t("auth.fields.twoFactorCode")}
+              description={t("auth.fields.twoFactorCodeHelp")}
+              value={twoFactorCode}
+              onChange={(value) => {
+                setTwoFactorCode(value);
+                clearErrors();
+              }}
+              autoFocus
+              {...(field === "twoFactorCode" ? { errorMessage: message } : {})}
+            />
+          ) : null}
           <div className={cx(styles.submit)}>
             <Button type="submit" isDisabled={signIn.isPending}>
               {signIn.isPending ? t("auth.login.submitting") : t("auth.login.submit")}

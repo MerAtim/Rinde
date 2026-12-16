@@ -5,6 +5,7 @@ export type Session = components["schemas"]["MeResponse"];
 export type RegisterResponse = components["schemas"]["RegisterResponse"];
 export type RecoverResponse = components["schemas"]["RecoverResponse"];
 export type DemoResponse = components["schemas"]["DemoResponse"];
+export type TwoFactorSetup = components["schemas"]["TwoFactorSetupResponse"];
 
 /** Códigos estables que devuelve la API (ADR-0007). */
 const SERVER_CODES = [
@@ -21,6 +22,13 @@ const SERVER_CODES = [
   "TOO_MANY_ATTEMPTS",
   "DEMO_UNAVAILABLE",
   "DEMO_NOT_DELETABLE",
+  "TWO_FACTOR_REQUIRED",
+  "TWO_FACTOR_CODE_INVALID",
+  "TWO_FACTOR_ALREADY_ENABLED",
+  "TWO_FACTOR_NOT_ENABLED",
+  "TWO_FACTOR_SETUP_MISSING",
+  "TWO_FACTOR_NOT_FOR_DEMO",
+  "TWO_FACTOR_UNAVAILABLE",
   "NOT_AUTHENTICATED",
   "CSRF_REJECTED",
 ] as const;
@@ -31,6 +39,7 @@ export type AuthErrorCode =
   | "USERNAME_REQUIRED"
   | "PASSWORD_REQUIRED"
   | "RECOVERY_CODE_REQUIRED"
+  | "TWO_FACTOR_CODE_REQUIRED"
   | TransportErrorCode;
 
 const api = createApiClient(SERVER_CODES);
@@ -55,8 +64,19 @@ export async function register(username: string, password: string): Promise<Regi
   return (await response.json()) as RegisterResponse;
 }
 
-export async function login(username: string, password: string): Promise<void> {
-  await api.post("/api/auth/login", { username, password });
+/**
+ * Con la verificación en dos pasos activa, sin código responde
+ * TWO_FACTOR_REQUIRED y se vuelve a mandar todo con el código (ADR-0038).
+ */
+export async function login(
+  username: string,
+  password: string,
+  twoFactorCode?: string,
+): Promise<void> {
+  await api.post(
+    "/api/auth/login",
+    twoFactorCode ? { username, password, two_factor_code: twoFactorCode } : { username, password },
+  );
 }
 
 /** Una cuenta demo propia, con datos de ejemplo, que se borra sola (ADR-0028). */
@@ -72,6 +92,20 @@ export async function logout(): Promise<void> {
 /** Borra la cuenta y todos sus datos en el momento; se confirma con la contraseña (ADR-0034). */
 export async function deleteAccount(password: string): Promise<void> {
   await api.post("/api/auth/me/delete", { password });
+}
+
+/** Genera el secreto para el QR; no cambia cómo se entra hasta confirmarlo con un código. */
+export async function setupTwoFactor(password: string): Promise<TwoFactorSetup> {
+  const response = await api.post("/api/auth/me/two-factor/setup", { password });
+  return (await response.json()) as TwoFactorSetup;
+}
+
+export async function enableTwoFactor(code: string): Promise<void> {
+  await api.post("/api/auth/me/two-factor/enable", { code });
+}
+
+export async function disableTwoFactor(password: string, code: string): Promise<void> {
+  await api.post("/api/auth/me/two-factor/disable", { password, code });
 }
 
 export async function recover(
