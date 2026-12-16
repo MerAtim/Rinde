@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -10,6 +10,8 @@ import { expect, type Page, test } from "@playwright/test";
  *   con el saldo calculado por el backend y guardado en la base.
  * * Probar la demo: la puerta de entrada de quien visita el portfolio, y lo
  *   único que prueba la siembra contra PostgreSQL real.
+ * * Activar la verificación en dos pasos y entrar con el código: si falla,
+ *   quien la activó queda afuera de su cuenta (ADR-0038).
  *
  * Cada prueba crea su propia cuenta, con un nombre que no se repite: no
  * dependen unas de otras ni de corridas anteriores.
@@ -49,6 +51,22 @@ async function registrarse(page: Page): Promise<{ usuario: string; frase: string
   await page.getByRole("button", { name: "Continuar" }).click();
   await enElInicio(page);
   return datos;
+}
+
+/** El código que mostraría la app del celular: RFC 6238 con SHA-1, 6 dígitos y 30 segundos. */
+function codigoTotp(claveBase32: string, pasosAdelante = 0): string {
+  const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = Array.from(claveBase32.replaceAll(" ", ""), (letra) =>
+    alfabeto.indexOf(letra).toString(2).padStart(5, "0"),
+  ).join("");
+  const clave = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const paso = Math.floor(Date.now() / 1000 / 30) + pasosAdelante;
+  const contador = Buffer.alloc(8);
+  contador.writeBigUInt64BE(BigInt(paso));
+  const hmac = createHmac("sha1", clave).update(contador).digest();
+  const desde = (hmac.at(-1) ?? 0) & 0x0f;
+  const valor = hmac.readUInt32BE(desde) & 0x7fffffff;
+  return String(valor % 1_000_000).padStart(6, "0");
 }
 
 async function ingresar(page: Page, usuario: string, frase: string): Promise<void> {
@@ -129,4 +147,31 @@ test("probar la demo sin registrarse", async ({ page }) => {
   await page.goto("/transactions");
   await expect(page.getByText(/Cuota \d de 6/).first()).toBeVisible();
   await expect(page.getByText(/ · Recurrente$/).first()).toBeVisible();
+});
+
+test("activar la verificación en dos pasos y entrar con el código", async ({ page }) => {
+  const { usuario, frase } = await registrarse(page);
+
+  await page.goto("/preferences");
+  await page.getByRole("button", { name: "Activar la verificación" }).click();
+  await page.getByLabel("Contraseña", { exact: true }).fill(frase);
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(
+    page.getByRole("img", { name: "Código QR para agregar Rinde a tu app de autenticación" }),
+  ).toBeVisible();
+  const clave = await page.getByText(/^[A-Z2-7]{4}( [A-Z2-7]{4})+$/).textContent();
+  await page.getByLabel("Código de verificación").fill(codigoTotp(clave ?? ""));
+  await page.getByRole("button", { name: "Activar", exact: true }).click();
+  await expect(page.getByText("Activa", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await ingresar(page, usuario, frase);
+  await expect(page.getByText(/Tu cuenta tiene la verificación en dos pasos/)).toBeVisible();
+
+  // El código de la activación ya se usó y no vuelve a valer: se usa el del
+  // paso siguiente, que el servidor acepta por la tolerancia de un paso.
+  await page.getByLabel("Código de verificación").fill(codigoTotp(clave ?? "", 1));
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await enElInicio(page);
 });
