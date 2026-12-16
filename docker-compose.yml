@@ -17,6 +17,8 @@ x-api-environment: &api-environment
   RINDE_DATABASE_URL: postgresql+psycopg://rinde_api:${POSTGRES_API_PASSWORD:?Definí POSTGRES_API_PASSWORD en .env}@db:5432/rinde
   # En Docker local se navega por HTTP: la cookie de sesión no puede llevar Secure.
   RINDE_SESSION_COOKIE_SECURE: ${RINDE_SESSION_COOKIE_SECURE:-false}
+  # Clave que cifra los secretos de la verificación en dos pasos (ADR-0038).
+  RINDE_TWO_FACTOR_KEY: ${RINDE_TWO_FACTOR_KEY:?Definí RINDE_TWO_FACTOR_KEY en .env}
 
 services:
   db:
