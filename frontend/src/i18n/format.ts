@@ -154,18 +154,42 @@ export function useMonthFormatter(): (
 /**
  * Las marcas de un eje de dinero, abreviadas: "$ 1,2 M". El número lo calcula
  * el gráfico para ubicar la línea; nunca es un monto que se muestre como dato.
+ *
+ * Los datos de formato del navegador (CLDR) para es-AR no son parejos: los
+ * miles de cuatro cifras salen "$5 K" y los de cinco "$ 10 k". En un mismo
+ * eje eso se lee como dos unidades distintas, así que cada marca se arma con
+ * el sufijo y la separación de la marca de referencia (mil y cero).
  */
 export function useAxisMoneyFormatter(): (value: number, currency: string) => string {
   const locale = useLocale();
   return useMemo(() => {
-    const formatterFor = (currency: string) =>
-      new Intl.NumberFormat(locale, {
+    const formatterFor = (currency: string) => {
+      const format = new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         notation: "compact",
         maximumFractionDigits: 1,
       });
+      const thousand = format.formatToParts(1000).find((part) => part.type === "compact")?.value;
+      // Sin sufijo de miles (algún locale sin abreviatura) no hay nada que emparejar.
+      const zero = format.formatToParts(0);
+      const gapAfterCurrency =
+        zero[0]?.type === "currency" && zero[1]?.type === "literal" ? zero[1].value : "";
+      return (value: number) =>
+        format
+          .formatToParts(value)
+          .map((part, index, parts) => {
+            if (part.type === "compact" && part.value.toLowerCase() === thousand?.toLowerCase()) {
+              return thousand;
+            }
+            if (part.type === "currency" && parts[index + 1]?.type === "integer") {
+              return part.value + gapAfterCurrency;
+            }
+            return part.value;
+          })
+          .join("");
+    };
     const formatters = new Map(CURRENCIES.map((currency) => [currency, formatterFor(currency)]));
-    return (value, currency) => (formatters.get(currency) ?? formatterFor(currency)).format(value);
+    return (value, currency) => (formatters.get(currency) ?? formatterFor(currency))(value);
   }, [locale]);
 }

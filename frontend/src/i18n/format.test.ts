@@ -80,4 +80,18 @@ describe("Meses y ejes", () => {
     expect(plain(result.current(1_200_000, "ARS"))).toMatch(/^\$\s?1,2\s?M$/);
     expect(plain(result.current(-2500, "USD"))).toContain("US$");
   });
+
+  it("escribe todas las marcas de un eje con el mismo sufijo y la misma separación", () => {
+    const { result } = renderHook(() => useAxisMoneyFormatter());
+
+    // CLDR da "$5 K" y "$ 10 k" para es-AR: en un mismo eje tienen que verse
+    // iguales. Se compara la forma y no el texto exacto, que cambia con la
+    // versión de ICU de cada Node ("$ 0" en una, "$ 0,0" en otra).
+    const marcas = [0, 5000, 10_000, 250_000].map((valor) => plain(result.current(valor, "ARS")));
+    const prefijos = new Set(marcas.map((marca) => /^\D*/.exec(marca)?.[0]));
+    const sufijos = new Set(marcas.slice(1).map((marca) => /\D*$/.exec(marca)?.[0]));
+
+    expect([...prefijos]).toEqual(["$ "]);
+    expect(sufijos.size).toBe(1);
+  });
 });
