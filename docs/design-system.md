@@ -141,7 +141,14 @@ Se construyen sobre React Aria cuando una pantalla los necesita, cada uno con te
 | Diálogo | `shape-dialog`, elevación 5, velo con vidrio. Solo para acciones irreversibles. |
 | Código QR | SVG de un solo trazo, 12 rem, `--rinde-shape-badge`, con cuatro módulos de margen. Siempre `--rinde-qr-dark` sobre `--rinde-qr-light`, también en el tema oscuro: la norma lo define oscuro sobre claro y no todos los lectores aceptan uno invertido. Lleva nombre accesible y, al lado, el mismo contenido en texto para quien no puede escanearlo (ADR-0038). |
 | Hoja inferior | Solo en pantallas chicas; el botón dice el resultado ("Ver 42 movimientos"). |
-| Navigation rail | 88 px; en pantallas chicas pasa a barra inferior. |
+| Navigation rail | 88 px como mínimo y crece con la etiqueta más larga; su margen izquierdo es el de la barra superior, así arranca alineado con la marca. En pantallas chicas pasa a barra inferior. |
+
+## Diseño de página
+
+* El contenido va pegado al rail, con 32 px de margen, y el espacio que sobra queda a la derecha. Centrado en el espacio libre, en un monitor ancho dejaba un hueco entre el rail y el contenido.
+* Ancho máximo de 64 rem en formularios y listas: una línea o un campo estirados se leen peor.
+* El inicio es la excepción: son tarjetas en una grilla que suma columnas de 26 rem como mínimo, y llega hasta 120 rem. El dólar y el estado del sistema caen en las mismas columnas que las tarjetas del resumen, para que los bordes coincidan.
+* Una prueba de navegador mide las tres cosas: el rail alineado con la marca, el contenido sin hueco contra el rail y el ancho del inicio comparado con el de las demás pantallas.
 
 ## Patrones de interacción
 
