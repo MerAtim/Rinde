@@ -159,7 +159,8 @@ describe("Dashboard", () => {
     expect(
       await screen.findByRole("heading", { name: "Todavía no hay nada que resumir" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Abrir una cuenta" })).toHaveAttribute(
+    // Sin los datos de los primeros pasos (este test no los responde), queda el botón de siempre.
+    expect(await screen.findByRole("link", { name: "Abrir una cuenta" })).toHaveAttribute(
       "href",
       "/accounts/new",
     );

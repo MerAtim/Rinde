@@ -627,6 +627,30 @@
       "backToNominal": "Show pesos of each month"
     }
   },
+  "firstSteps": {
+    "title": "First steps",
+    "subtitle": "Three steps to know whether your salary lasts the month. {{completed}} of {{total}} done.",
+    "hide": "Hide",
+    "done": ": done",
+    "steps": {
+      "account": {
+        "title": "Open an account",
+        "description": "Wherever you keep money: your bank, a digital wallet, your card or cash.",
+        "action": "Open an account"
+      },
+      "movement": {
+        "title": "Record a transaction",
+        "description": "An expense or an income. If you have a bank statement, import it and skip the typing.",
+        "action": "Record a transaction",
+        "import": "Import a statement"
+      },
+      "budget": {
+        "title": "Set a budget",
+        "description": "A limit for a category: you'll see what's left for the month, and we'll let you know when you get close.",
+        "action": "Set a budget"
+      }
+    }
+  },
   "budgets": {
     "title": "Budgets",
     "subtitle": "A spending limit per category. Every month starts from zero.",

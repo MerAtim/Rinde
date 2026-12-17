@@ -1,0 +1,114 @@
+/*
+ * Los primeros pasos del inicio. Misma tarjeta que las del resumen
+ * (Dashboard.module.css, .card), con ancho de lectura: es una lista de tres
+ * renglones y estirada a todo el inicio cada botón quedaría lejos de su paso.
+ */
+.card {
+  display: grid;
+  gap: var(--rinde-space-5);
+  width: 100%;
+  max-width: 40rem;
+  padding: var(--rinde-space-5);
+  border-radius: var(--rinde-shape-card);
+  background: var(--md-sys-color-surface-container);
+  box-shadow:
+    var(--md-sys-elevation-level2),
+    inset 0 1px 0 var(--rinde-edge-light);
+}
+
+/* "Ocultar" queda siempre arriba a la derecha, también en el celular: si
+   bajara a otra línea se leería como un paso más. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--rinde-space-3);
+}
+
+/* El botón de texto tiene su propio alto (40 px): se sube para que su texto
+   quede a la altura del título. */
+.header > :last-child {
+  margin-block: calc(-1 * var(--rinde-space-2));
+}
+
+.heading {
+  display: grid;
+  gap: var(--rinde-space-1);
+}
+
+.title {
+  font: 500 18px/24px var(--md-ref-typeface-plain);
+}
+
+.subtitle {
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  display: grid;
+  gap: var(--rinde-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--rinde-space-3);
+  align-items: start;
+}
+
+/* El número del paso; hecho, un tilde. El color nunca va solo: cambia la forma. */
+.marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--rinde-shape-full);
+  box-shadow: inset 0 0 0 1.5px var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  font: 600 13px/1 var(--md-ref-typeface-plain);
+  font-variant-numeric: tabular-nums;
+}
+
+.step[data-state="current"] .marker {
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
+.step[data-state="done"] .marker {
+  box-shadow: none;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.body {
+  display: grid;
+  gap: var(--rinde-space-1);
+  /* Centra el título con el círculo de 28 px. */
+  padding-top: 2px;
+}
+
+.stepTitle {
+  font: 500 16px/24px var(--md-ref-typeface-plain);
+}
+
+.step[data-state="done"] .stepTitle {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.description {
+  max-width: 60ch;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rinde-space-2);
+  margin-top: var(--rinde-space-3);
+}

@@ -627,6 +627,30 @@
       "backToNominal": "Ver en pesos de cada mes"
     }
   },
+  "firstSteps": {
+    "title": "Primeros pasos",
+    "subtitle": "Tres pasos para saber si te rinde el sueldo. Llevás {{completed}} de {{total}}.",
+    "hide": "Ocultar",
+    "done": ": hecho",
+    "steps": {
+      "account": {
+        "title": "Abrí una cuenta",
+        "description": "Donde tenés la plata: el banco, la billetera virtual, la tarjeta o el efectivo.",
+        "action": "Abrir una cuenta"
+      },
+      "movement": {
+        "title": "Registrá un movimiento",
+        "description": "Un gasto o un ingreso. Si tenés el resumen del banco, importalo y te ahorrás tipear.",
+        "action": "Registrar un movimiento",
+        "import": "Importar un resumen"
+      },
+      "budget": {
+        "title": "Poné un presupuesto",
+        "description": "Un tope para una categoría: vas a ver cuánto te queda en el mes y te avisamos si te acercás.",
+        "action": "Poner un presupuesto"
+      }
+    }
+  },
   "budgets": {
     "title": "Presupuestos",
     "subtitle": "Un tope de gasto por categoría. Cada mes arranca de cero.",

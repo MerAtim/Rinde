@@ -19,6 +19,7 @@ import {
 import { ChartCard } from "./ChartCard";
 import styles from "./Dashboard.module.css";
 import { DashboardFilters } from "./DashboardFilters";
+import { FirstSteps } from "./FirstSteps";
 import { dashboardQuery, filtersFrom, type Prices, withFilters } from "./period";
 import { SpendingList } from "./SpendingList";
 import { FlowTable, NetWorthTable } from "./tables";
@@ -57,9 +58,13 @@ export function Dashboard() {
           {t("dashboard.empty.title")}
         </h1>
         <p className={cx(styles.muted)}>{t("dashboard.empty.body")}</p>
-        <LinkButton to="/accounts/new" icon="add">
-          {t("dashboard.empty.action")}
-        </LinkButton>
+        <FirstSteps
+          fallback={
+            <LinkButton to="/accounts/new" icon="add">
+              {t("dashboard.empty.action")}
+            </LinkButton>
+          }
+        />
       </section>
     );
   }
@@ -77,6 +82,7 @@ export function Dashboard() {
           </p>
         ) : null}
       </header>
+      <FirstSteps />
       {accounts.isSuccess ? (
         <DashboardFilters
           accounts={accounts.data}
