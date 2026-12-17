@@ -34,7 +34,7 @@ export function HealthStatus() {
   return (
     <section aria-labelledby="health-heading" className={cx(styles.card)}>
       <div className={cx(styles.head)}>
-        <h2 id="health-heading" className={cx("type-label-medium", styles.heading)}>
+        <h2 id="health-heading" className={cx(styles.heading)}>
           {t("health.heading")}
         </h2>
         <StatusChip tone={tone} icon={icon} label={t(`health.status.${state}`)} />

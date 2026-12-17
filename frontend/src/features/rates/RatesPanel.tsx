@@ -19,7 +19,7 @@ export function RatesPanel() {
 
   return (
     <section aria-labelledby="rates-heading" className={cx(styles.card)}>
-      <h2 id="rates-heading" className={cx("type-label-medium", styles.heading)}>
+      <h2 id="rates-heading" className={cx(styles.heading)}>
         {t("rates.heading")}
       </h2>
       {rates.status === "pending" && (
