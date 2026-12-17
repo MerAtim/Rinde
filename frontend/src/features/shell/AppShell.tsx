@@ -20,6 +20,7 @@ import { type Destination, NavigationRail } from "../../shared/ui/NavigationRail
 import { TopAppBar } from "../../shared/ui/TopAppBar";
 import { useMediaQuery } from "../../shared/ui/useMediaQuery";
 import styles from "./AppShell.module.css";
+import { ContentErrorBoundary } from "./ContentErrorBoundary";
 import { DemoBanner } from "./DemoBanner";
 
 /** Marco de las pantallas con sesión: barra superior, navegación principal y contenido. */
@@ -96,15 +97,17 @@ export function AppShell() {
           <p role="status" className={cx(styles.announcement)}>
             {announcementFrom(location.state)}
           </p>
-          <Suspense
-            fallback={
-              <p role="status" className={cx(styles.loading)}>
-                {t("nav.loading")}
-              </p>
-            }
-          >
-            <Outlet />
-          </Suspense>
+          <ContentErrorBoundary key={location.pathname}>
+            <Suspense
+              fallback={
+                <p role="status" className={cx(styles.loading)}>
+                  {t("nav.loading")}
+                </p>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </ContentErrorBoundary>
           <AlertNotice />
         </main>
       </div>

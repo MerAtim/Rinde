@@ -42,7 +42,9 @@
     "accounts": "Cuentas",
     "loading": "Cargando…",
     "transactions": "Movimientos",
-    "budgets": "Presupuestos"
+    "budgets": "Presupuestos",
+    "contentError": "No pudimos mostrar esta pantalla. Puede que haya una versión nueva de Rinde: recargá la página para traerla.",
+    "reload": "Recargar la página"
   },
   "auth": {
     "brand": {
