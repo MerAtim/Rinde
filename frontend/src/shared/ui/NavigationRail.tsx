@@ -36,7 +36,9 @@ export function NavigationRail({ label, destinations }: NavigationRailProps) {
                   <span className={cx("state-layer", styles.indicator)}>
                     <Icon name={isActive ? destination.activeIcon : destination.icon} size={24} />
                   </span>
-                  <span className={cx(styles.label)}>{destination.label}</span>
+                  <span className={cx(styles.label)} data-text={destination.label}>
+                    {destination.label}
+                  </span>
                 </>
               )}
             </NavLink>

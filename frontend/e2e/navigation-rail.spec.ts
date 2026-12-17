@@ -183,6 +183,27 @@ for (const idioma of IDIOMAS) {
       expect(cuentas).toBeLessThanOrEqual(angosto + TOLERANCIA);
     });
 
+    // La opción activa va en negrita, que es más ancha. Pasó: en "Movimientos" el
+    // rail se ensanchaba y el contenido se corría 4 px al cambiar de pantalla.
+    test("a 1440 px el contenido no se corre al cambiar de pantalla", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await mockSession(page);
+      const bordes: number[] = [];
+      for (const ruta of ["/", "/accounts", "/transactions", "/budgets"]) {
+        await page.goto(ruta);
+        await expect(page.getByRole("navigation", { name: idioma.navegacion })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        bordes.push(
+          await page.evaluate(
+            () => document.querySelector("main")?.getBoundingClientRect().left ?? 0,
+          ),
+        );
+      }
+      for (const borde of bordes) {
+        expect(Math.abs(borde - (bordes[0] ?? 0))).toBeLessThanOrEqual(TOLERANCIA);
+      }
+    });
+
     // El inicio tiene el resumen, con montos largos, y la tabla del dólar, con
     // dos montos por fila que no se parten; Cuentas, el equivalente de un saldo largo;
     // Presupuestos, topes con montos largos; Alertas, los mismos montos en una
