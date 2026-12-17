@@ -140,6 +140,7 @@ Se construyen sobre React Aria cuando una pantalla los necesita, cada uno con te
 | Alerta de presupuesto | Fila de lista en `surface-container`; sin leer, un escalón más (`surface-container-high`) y la etiqueta "Nueva" con un punto. El umbral va en el mismo chip que el estado del presupuesto, con ícono y texto (ADR-0022). |
 | Diálogo | `shape-dialog`, elevación 5, velo con vidrio. Solo para acciones irreversibles. |
 | Código QR | SVG de un solo trazo, 12 rem, `--rinde-shape-badge`, con cuatro módulos de margen. Siempre `--rinde-qr-dark` sobre `--rinde-qr-light`, también en el tema oscuro: la norma lo define oscuro sobre claro y no todos los lectores aceptan uno invertido. Lleva nombre accesible y, al lado, el mismo contenido en texto para quien no puede escanearlo (ADR-0038). |
+| Primeros pasos | Tarjeta de `surface-container` con ancho de lectura (40rem), en el inicio debajo del título. Un círculo de 28 px por paso: número con borde `outline-variant`; el que toca, borde y número en `primary`; hecho, tilde sobre `secondary-container`. El estado nunca va solo en el color: cambia la forma y el lector de pantalla oye "hecho". Solo el paso que toca tiene botón. "Ocultar" queda siempre arriba a la derecha. |
 | Hoja inferior | Solo en pantallas chicas; el botón dice el resultado ("Ver 42 movimientos"). |
 | Navigation rail | 88 px como mínimo y crece con la etiqueta más larga; su margen izquierdo es el de la barra superior, así arranca alineado con la marca. En pantallas chicas pasa a barra inferior. |
 
