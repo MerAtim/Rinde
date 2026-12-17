@@ -9,8 +9,10 @@
     inset 0 1px 0 var(--rinde-edge-light);
 }
 
+/* Mismo título que las tarjetas del resumen (Dashboard.module.css .cardTitle):
+   en el inicio conviven y una etiqueta en mayúsculas las hacía parecer de otra app. */
 .heading {
-  color: var(--md-sys-color-on-surface-variant);
+  font: 500 18px/24px var(--md-ref-typeface-plain);
 }
 
 .message {
