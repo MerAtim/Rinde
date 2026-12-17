@@ -41,8 +41,24 @@
 }
 
 .label {
+  display: grid;
+  justify-items: center;
   font: 500 12px/16px var(--md-ref-typeface-plain);
   letter-spacing: 0.04em;
+}
+
+/*
+ * Una copia invisible en negrita reserva el ancho de la etiqueta activa: sin
+ * ella, al cambiar de pantalla el rail se ensanchaba con la negrita y todo el
+ * contenido se corría unos píxeles. `visibility: hidden` la saca también del
+ * lector de pantalla.
+ */
+.label::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
 }
 
 .item:hover .indicator::before {
