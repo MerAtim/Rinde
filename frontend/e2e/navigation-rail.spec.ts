@@ -25,6 +25,9 @@ const ANCHOS = [360, 599, 600, 768, 1440];
 
 const TOLERANCIA = 0.5; // Redondeos subpíxel del navegador.
 
+// Aire mínimo entre cada opción y el borde del rail vertical (--rinde-space-2).
+const MARGEN_RAIL = 8;
+
 const IDIOMAS = [
   {
     codigo: "es-AR",
@@ -82,6 +85,27 @@ for (const idioma of IDIOMAS) {
         }, TOLERANCIA);
 
         expect(desbordes).toEqual([]);
+
+        // En el rail vertical, además, el texto necesita aire contra el borde.
+        // Pasó: "Presupuestos" medía lo mismo que el rail de 88 px, quedaba a
+        // medio píxel del borde y el test de arriba pasaba; en otra pantalla, un
+        // redondeo distinto lo cortaba igual.
+        if (ancho >= 600) {
+          const pegados = await rail.evaluate((nav, margen) => {
+            const borde = nav.getBoundingClientRect();
+            return Array.from(nav.querySelectorAll("li"))
+              .map((opcion) => {
+                const caja = opcion.getBoundingClientRect();
+                return { texto: opcion.textContent.trim(), caja };
+              })
+              .filter(
+                ({ caja }) => caja.left - borde.left < margen || borde.right - caja.right < margen,
+              )
+              .map(({ texto }) => texto);
+          }, MARGEN_RAIL);
+
+          expect(pegados).toEqual([]);
+        }
       });
     }
 
