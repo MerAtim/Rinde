@@ -144,6 +144,45 @@ for (const idioma of IDIOMAS) {
       });
     }
 
+    // En un monitor ancho el inicio (tarjetas en grilla) usa el espacio, y las
+    // tarjetas del dólar y del estado caen en las mismas columnas que las del
+    // resumen. Las demás pantallas conservan el ancho de lectura de 64rem.
+    test("a 1903 px el inicio usa el ancho y las demás pantallas no", async ({ page }) => {
+      await page.setViewportSize({ width: 1903, height: 900 });
+      await mockSession(page);
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: idioma.dolar })).toBeVisible();
+      await expect(page.locator("canvas").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      const inicio = await page.evaluate(() => {
+        const main = document.querySelector("main")?.getBoundingClientRect().width ?? 0;
+        const bordes = (selector: string) =>
+          Array.from(document.querySelectorAll(selector)).map((el) =>
+            Math.round(el.getBoundingClientRect().left),
+          );
+        return {
+          main,
+          // Bordes izquierdos de las tarjetas del resumen y de las de contexto.
+          resumen: bordes("[data-width='full'] > div:first-child section"),
+          contexto: bordes("[data-width='full'] > div:last-child > *"),
+        };
+      });
+      const angosto = 64 * 16;
+      expect(inicio.main).toBeGreaterThan(angosto);
+      expect(inicio.contexto).toHaveLength(2);
+      for (const borde of inicio.contexto) {
+        expect(inicio.resumen).toContain(borde);
+      }
+
+      await page.goto("/accounts");
+      await expect(page.getByRole("navigation", { name: idioma.navegacion })).toBeVisible();
+      const cuentas = await page.evaluate(
+        () => document.querySelector("main")?.getBoundingClientRect().width ?? 0,
+      );
+      expect(cuentas).toBeLessThanOrEqual(angosto + TOLERANCIA);
+    });
+
     // El inicio tiene el resumen, con montos largos, y la tabla del dólar, con
     // dos montos por fila que no se parten; Cuentas, el equivalente de un saldo largo;
     // Presupuestos, topes con montos largos; Alertas, los mismos montos en una

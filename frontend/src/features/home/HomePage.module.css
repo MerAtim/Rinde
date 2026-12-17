@@ -3,3 +3,17 @@
   gap: var(--rinde-space-7);
   padding-block: var(--rinde-space-5);
 }
+
+/*
+ * El dólar y el estado del sistema van en las mismas columnas que las tarjetas
+ * del resumen (Dashboard.module.css, .grid): mismo mínimo y mismo espacio, así
+ * los bordes coinciden. Con auto-fill las columnas vacías se conservan y cada
+ * tarjeta ocupa una sola, en vez de estirarse a todo el ancho; una tabla de
+ * cotizaciones estirada deja cada número lejos de su nombre.
+ */
+.context {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: var(--rinde-space-5);
+  align-items: start;
+}
