@@ -22,6 +22,9 @@
 }
 
 .form {
+  /* Los campos llegan al mismo borde que el botón de entrar. */
+  --rinde-field-max-width: none;
+
   display: grid;
   gap: var(--rinde-space-4);
 }

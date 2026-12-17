@@ -1,7 +1,7 @@
 .field {
   display: grid;
   gap: var(--rinde-space-1);
-  max-width: 360px;
+  max-width: var(--rinde-field-max-width, 360px);
 }
 
 .label {
