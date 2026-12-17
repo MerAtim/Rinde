@@ -51,4 +51,13 @@
     margin-inline: 0 auto;
     padding-inline: var(--rinde-space-6);
   }
+
+  /* El inicio son tarjetas en una grilla que suma columnas según el ancho: en
+     un monitor grande aprovecha el espacio en lugar de dejarlo vacío. El resto
+     de las pantallas (formularios, listas) sigue con 64rem, porque una línea
+     de texto o un formulario estirados se leen peor. El tope de 120rem evita
+     que en un 4K las tarjetas queden sueltas en una sola fila larguísima. */
+  .main:has(> [data-width="full"]) {
+    max-width: 120rem;
+  }
 }
