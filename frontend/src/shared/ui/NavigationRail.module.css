@@ -78,7 +78,9 @@
        con un ancho fijo el texto centrado se salía por la izquierda y se cortaba. */
     min-width: 88px;
     padding-block: var(--rinde-space-5);
-    padding-inline: var(--rinde-space-3);
+    /* El margen izquierdo es el mismo de la barra superior (TopAppBar): la
+       columna del menú arranca alineada con la marca "Rinde". */
+    padding-inline: var(--rinde-space-4) var(--rinde-space-3);
     background: transparent;
     border-top: 0;
   }
@@ -94,5 +96,12 @@
 
   .label {
     white-space: nowrap;
+  }
+}
+
+/* Desde 840 px la barra superior pasa a --rinde-space-6: el rail la acompaña. */
+@media (min-width: 840px) {
+  .rail {
+    padding-inline-start: var(--rinde-space-6);
   }
 }

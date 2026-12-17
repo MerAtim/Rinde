@@ -109,6 +109,41 @@ for (const idioma of IDIOMAS) {
       });
     }
 
+    // Alineaciones del marco, para que no haya bordes que casi coinciden: la
+    // columna del menú arranca donde la marca "Rinde", y el contenido va pegado
+    // al menú (con su margen) en vez de flotar en el medio del espacio libre.
+    for (const ancho of [600, 768, 840, 1440, 1920]) {
+      test(`a ${String(ancho)} px el menú se alinea con la marca y el contenido con el menú`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: ancho, height: 900 });
+        await mockSession(page);
+        await page.goto("/accounts");
+        const rail = page.getByRole("navigation", { name: idioma.navegacion });
+        await expect(rail).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+
+        const medidas = await page.evaluate(() => {
+          const marca = document
+            .querySelector("header")
+            ?.firstElementChild?.getBoundingClientRect();
+          const opcion = document.querySelector("nav li")?.getBoundingClientRect();
+          const nav = document.querySelector("nav")?.getBoundingClientRect();
+          const contenido = document.querySelector("main")?.getBoundingClientRect();
+          return {
+            marca: marca?.left ?? -1,
+            opcion: opcion?.left ?? -1,
+            hueco: (contenido?.left ?? 0) - (nav?.right ?? 0),
+          };
+        });
+
+        expect(Math.abs(medidas.opcion - medidas.marca)).toBeLessThanOrEqual(TOLERANCIA);
+        // Entre 600 y 839 px el contenido ocupa todo el ancho; desde 840, su
+        // máximo deja espacio libre y ese espacio no puede quedar del lado del menú.
+        expect(medidas.hueco).toBeLessThanOrEqual(TOLERANCIA);
+      });
+    }
+
     // El inicio tiene el resumen, con montos largos, y la tabla del dólar, con
     // dos montos por fila que no se parten; Cuentas, el equivalente de un saldo largo;
     // Presupuestos, topes con montos largos; Alertas, los mismos montos en una
