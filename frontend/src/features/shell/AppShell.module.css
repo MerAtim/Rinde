@@ -44,7 +44,11 @@
 }
 
 @media (min-width: 840px) {
+  /* El contenido queda pegado al menú y el espacio que sobra va a la derecha.
+     Centrado en el resto de la pantalla, en un monitor ancho dejaba un hueco
+     grande entre el menú y el contenido, y los dos bloques parecían sueltos. */
   .main {
+    margin-inline: 0 auto;
     padding-inline: var(--rinde-space-6);
   }
 }
