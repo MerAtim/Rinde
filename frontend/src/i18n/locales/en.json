@@ -42,7 +42,9 @@
     "accounts": "Accounts",
     "loading": "Loading…",
     "transactions": "Transactions",
-    "budgets": "Budgets"
+    "budgets": "Budgets",
+    "contentError": "We couldn't show this screen. There may be a new version of Rinde: reload the page to get it.",
+    "reload": "Reload the page"
   },
   "auth": {
     "brand": {
