@@ -74,8 +74,11 @@
     inset: auto;
     top: 72px;
     align-self: start;
-    width: 88px;
+    /* 88 px como mínimo, pero crece con la etiqueta más larga ("Presupuestos"):
+       con un ancho fijo el texto centrado se salía por la izquierda y se cortaba. */
+    min-width: 88px;
     padding-block: var(--rinde-space-5);
+    padding-inline: var(--rinde-space-3);
     background: transparent;
     border-top: 0;
   }
@@ -87,5 +90,9 @@
 
   .item {
     padding-block: var(--rinde-space-1);
+  }
+
+  .label {
+    white-space: nowrap;
   }
 }
