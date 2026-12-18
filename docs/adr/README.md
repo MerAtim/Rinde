@@ -42,3 +42,4 @@
 | [0038](0038-verificacion-en-dos-pasos.md) | Verificación en dos pasos con TOTP y el secreto cifrado con AES-GCM | Aceptado | 2026-12-16 |
 | [0039](0039-aplicacion-instalable.md) | Aplicación instalable con un service worker propio que guarda solo el código | Aceptado | 2026-12-18 |
 | [0040](0040-alertas-de-seguridad.md) | Alertas de seguridad con un workflow que lee el registro de Render y avisa en un issue | Aceptado | 2026-12-18 |
+| [0041](0041-imagen-de-playwright-con-dependabot.md) | La imagen de Playwright de la CI se actualiza con Dependabot, en el mismo PR que la biblioteca | Aceptado | 2026-12-18 |

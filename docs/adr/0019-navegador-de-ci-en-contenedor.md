@@ -50,7 +50,7 @@ Opción C. Saca de la CI la dependencia que falló, `apt` contra los mirrors de 
   * Un corte de los mirrors de Ubuntu ya no deja la CI en rojo.
   * Cada corrida baja una imagen ya armada en lugar de instalar paquetes: menos piezas que pueden fallar.
 * Negativas / costos aceptados:
-  * Cuando Dependabot actualice `@playwright/test`, el paso de comparación falla. Hay que subir a mano la versión y el digest de la imagen en `ci.yml`, y ese PR de Dependabot no se integra solo.
+  * Cuando Dependabot actualice `@playwright/test`, el paso de comparación falla. Hay que subir a mano la versión y el digest de la imagen en `ci.yml`, y ese PR de Dependabot no se integra solo. Lo cierra [ADR-0041](0041-imagen-de-playwright-con-dependabot.md): Dependabot sube la imagen en el mismo PR.
   * El registro de Microsoft pasa a ser un tercero del que depende la CI de frontend. Antes lo era el CDN de Playwright, que es del mismo proveedor.
 * Riesgos y cómo se mitigan:
   * **El digest fijado queda viejo y la imagen trae vulnerabilidades del sistema.** Solo corre en CI, contra el código del propio repositorio y sin secretos en el job. Se actualiza junto con `@playwright/test`.
@@ -58,7 +58,7 @@ Opción C. Saca de la CI la dependencia que falló, `apt` contra los mirrors de 
 ## Supuestos y datos faltantes
 
 * Se supone que el registro de Microsoft es más estable que los mirrors de Ubuntu desde los runners de GitHub. No hay datos propios todavía: si la descarga de la imagen fallara con frecuencia, se reevalúa con un registro espejo.
-* No se verificó si Dependabot puede actualizar la imagen de `container` en un workflow. Mientras no lo haga, la actualización es manual, y el paso de comparación lo hace visible.
+* No se verificó si Dependabot puede actualizar la imagen de `container` en un workflow. Mientras no lo haga, la actualización es manual, y el paso de comparación lo hace visible. [ADR-0041](0041-imagen-de-playwright-con-dependabot.md) lo resuelve con un Dockerfile, y registra que ese paso no cortaba porque corría con `sh`.
 
 ## Referencias
 
