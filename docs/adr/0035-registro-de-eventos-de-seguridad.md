@@ -83,7 +83,7 @@ Para registrar la dirección también en el rechazo de CSRF, `client_address` pa
   * Después de un incidente se puede reconstruir qué pasó dentro de la ventana de retención.
   * El formato es estándar y se puede reenviar a un recolector sin tocar el código.
 * Negativas y costos aceptados:
-  * **No hay alertas.** Alguien tiene que mirar el registro. Es el hueco que sigue abierto de A09.
+  * **No hay alertas.** Alguien tiene que mirar el registro. Es el hueco que sigue abierto de A09. Lo cierra [ADR-0040](0040-alertas-de-seguridad.md).
   * **La retención es la del plan de Render**, no una elegida. Pasados esos días, el rastro se pierde.
   * **Las direcciones IP son datos personales.** Se guardan por un interés legítimo, la seguridad de las cuentas, y solo durante la retención de Render.
   * **La escritura es sincrónica**, en el mismo pedido. Con el volumen actual no se nota; si creciera, se pasaría a un `QueueHandler`, como recomienda la documentación de Python para aplicaciones web.
