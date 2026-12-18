@@ -12,7 +12,8 @@
     "test": "vitest run",
     "generate:api": "openapi-typescript ../backend/openapi.json -o src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts",
     "e2e": "playwright test",
-    "e2e:flujos": "playwright test --config playwright.flujos.config.ts"
+    "e2e:flujos": "playwright test --config playwright.flujos.config.ts",
+    "generate:icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {
     "@fontsource-variable/google-sans-flex": "^5.3.5",
