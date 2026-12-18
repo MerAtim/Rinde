@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícono de Rinde: la R de la marca (Lexend 600) en primary sobre surface.
+       Fuente de los PNG: se regeneran con npm run generate:icons (ADR-0039). -->
+  <rect width="512" height="512" rx="112" fill="#0f1115"/>
+  <path transform="translate(142 116) scale(0.28)" fill="#82d5c9" d="M0 999.1V0H442Q534.9 0 610.5 41.8Q686.2 83.7 730.2 155.5Q774.1 227.3 774.1 318.3Q774.1 408.5 730.2 481.8Q686.2 555.1 611 597.7Q535.7 640.4 442 640.4H206.3V999.1ZM566.6 999.1 312.5 548.1 532 512.4 814.6 1000ZM206.3 466.4H431.8Q471 466.4 500.2 448.5Q529.5 430.6 545.5 398.9Q561.6 367.2 561.6 326.9Q561.6 284.1 542.5 252.4Q523.4 220.7 487.9 202.9Q452.5 185.1 405.2 185.1H206.3Z"/>
+</svg>
