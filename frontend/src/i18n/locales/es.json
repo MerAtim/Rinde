@@ -69,7 +69,7 @@
     "hidePassword": "Ocultar la contraseña",
     "signup": {
       "title": "Creá tu cuenta",
-      "subtitle": "Sin email ni datos personales: solo un usuario y una frase que recuerdes.",
+      "subtitle": "Sin email ni datos personales: solo un usuario y una frase que recuerdes. Al crearla te damos un código de recuperación, la única forma de volver a entrar si olvidás la contraseña.",
       "submit": "Crear cuenta",
       "submitting": "Creando la cuenta…",
       "haveAccount": "¿Ya tenés cuenta?",
@@ -100,14 +100,16 @@
       "titleRotated": "Guardá tu código nuevo",
       "explain": "Es la única forma de recuperar tu cuenta si olvidás la contraseña. No lo vamos a volver a mostrar.",
       "rotatedNote": "El código anterior ya no sirve.",
+      "warningTitle": "Si lo perdés, no hay vuelta atrás",
+      "warningBody": "No tenemos tu email: si perdés este código y olvidás la contraseña, perdés la cuenta y todo lo que cargaste. Nadie puede recuperarla, ni siquiera nosotros. Guardalo en un gestor de contraseñas o anotalo en papel.",
       "label": "Tu código de recuperación",
       "copy": "Copiar",
       "copied": "Copiado",
       "copyFailed": "No se pudo copiar. Seleccioná el código y copialo a mano.",
       "download": "Descargar",
       "fileName": "rinde-codigo-de-recuperacion.txt",
-      "fileText": "Código de recuperación de Rinde para el usuario {{username}}:\n\n{{code}}\n\nGuardalo en un lugar seguro. Sirve para elegir una contraseña nueva si olvidás la actual. Cada vez que lo uses, Rinde te va a dar uno nuevo.\n",
-      "confirm": "Guardé el código en un lugar seguro",
+      "fileText": "Código de recuperación de Rinde para el usuario {{username}}:\n\n{{code}}\n\nGuardalo en un lugar seguro. Sirve para elegir una contraseña nueva si olvidás la actual. Si lo perdés y olvidás la contraseña, la cuenta no se puede recuperar: Rinde no tiene tu email. Cada vez que lo uses, Rinde te va a dar uno nuevo.\n",
+      "confirm": "Guardé el código y sé que sin él no puedo recuperar la cuenta",
       "continue": "Continuar"
     },
     "home": {

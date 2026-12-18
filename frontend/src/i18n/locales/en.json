@@ -69,7 +69,7 @@
     "hidePassword": "Hide password",
     "signup": {
       "title": "Create your account",
-      "subtitle": "No email and no personal data: just a username and a phrase you remember.",
+      "subtitle": "No email and no personal data: just a username and a phrase you remember. When you sign up we give you a recovery code, the only way back in if you forget your password.",
       "submit": "Create account",
       "submitting": "Creating account…",
       "haveAccount": "Already have an account?",
@@ -100,14 +100,16 @@
       "titleRotated": "Save your new code",
       "explain": "It is the only way to recover your account if you forget your password. We will not show it again.",
       "rotatedNote": "Your previous code no longer works.",
+      "warningTitle": "If you lose it, there is no way back",
+      "warningBody": "We do not have your email: if you lose this code and forget your password, you lose the account and everything in it. Nobody can recover it, not even us. Keep it in a password manager or write it down on paper.",
       "label": "Your recovery code",
       "copy": "Copy",
       "copied": "Copied",
       "copyFailed": "Could not copy it. Select the code and copy it manually.",
       "download": "Download",
       "fileName": "rinde-recovery-code.txt",
-      "fileText": "Rinde recovery code for user {{username}}:\n\n{{code}}\n\nKeep it somewhere safe. It lets you choose a new password if you forget the current one. Every time you use it, Rinde will give you a new one.\n",
-      "confirm": "I saved the code somewhere safe",
+      "fileText": "Rinde recovery code for user {{username}}:\n\n{{code}}\n\nKeep it somewhere safe. It lets you choose a new password if you forget the current one. If you lose it and forget your password, the account cannot be recovered: Rinde does not have your email. Every time you use it, Rinde will give you a new one.\n",
+      "confirm": "I saved the code and I know I cannot recover the account without it",
       "continue": "Continue"
     },
     "home": {

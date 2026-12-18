@@ -54,3 +54,24 @@
 .continue {
   display: grid;
 }
+
+/* Tono de advertencia, no de error: todavía no pasó nada malo. */
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rinde-space-3);
+  padding: var(--rinde-space-3) var(--rinde-space-4);
+  border-radius: var(--rinde-shape-field);
+  background: var(--rinde-warning-container);
+  color: var(--rinde-on-warning-container);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+}
+
+.warning svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.warningTitle {
+  font-weight: 600;
+}
