@@ -101,6 +101,8 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   la API; la CI corre todos los tests de integración con ese rol (ADR-0037)
 * [x] Verificación en dos pasos opcional con una app de autenticación (TOTP), con el
   secreto cifrado con AES-GCM y cada código de un solo uso (ADR-0038)
+* [x] App instalable (PWA): manifest, ícono y un service worker que guarda solo el
+  código, nunca datos; sin red abre y avisa que no hay conexión (ADR-0039)
 
 ## Después (solo si hay tiempo)
 * Ingreso con Google y Microsoft por OpenID Connect (código con PKCE, validado en el
@@ -112,4 +114,4 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   versión se agrega a mano en el mismo PR (ADR-0019)
 * Llaves de acceso (WebAuthn) como otro segundo factor, resistente al phishing, cuando
   haya dominio propio: cada llave queda atada al dominio (ADR-0038)
-* OpenTelemetry · PWA · notificaciones por email
+* OpenTelemetry · notificaciones por email
