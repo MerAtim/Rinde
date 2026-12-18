@@ -85,12 +85,13 @@ Opción C, elegida con la persona a cargo.
   * **GitHub desactiva los workflows programados de un repositorio público tras 60 días sin actividad.** Se reactiva desde Actions, como el respaldo.
 * Riesgos y cómo se mitigan:
   * **El vigilante deja de funcionar en silencio** (clave vencida, cambio en la API de Render): issue propio y workflow en rojo.
+  * **El vigilante mira el servicio equivocado** (un identificador mal copiado devolvería cero líneas, que se leen como una hora tranquila): antes de leer, cada corrida confirma con `GET /v1/services/{id}` que el servicio existe y es del espacio de trabajo configurado, y la salida dice cuántas líneas leyó. No se alerta por una hora sin líneas porque en el plan Hobby la API se duerme si nadie la usa, y eso es normal.
   * **Un dato personal termina en el issue:** el informe se arma solo con conteos y un test verifica que no aparezcan direcciones ni identificadores.
   * **Un evento cambia de nombre en la API:** un test compara cada regla con el catálogo.
 
 ## Supuestos y datos faltantes
 
-* **Se supone que la API de logs está disponible en el plan Hobby.** La documentación no dice lo contrario; se confirma con la primera corrida.
+* **La API de logs está disponible en el plan Hobby.** Lo confirmó la primera corrida, el 18 de diciembre de 2026.
 * **Se supone que el filtro `text=rinde.api` de Render trae todas las líneas de seguridad.** El código igual valida cada línea; si el filtro trajera de más, solo se leen más páginas.
 
 ## Referencias

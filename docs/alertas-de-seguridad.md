@@ -13,7 +13,7 @@ Cada hora, el workflow `alertas-de-seguridad.yml` lee en Render los eventos de s
    * secreto `RENDER_API_KEY`: la clave del paso 1;
    * variable `RENDER_OWNER_ID`: el identificador del espacio de trabajo (empieza con `tea-`, está en la dirección del panel de Render);
    * variable `RENDER_SERVICE_ID`: el identificador del servicio de la API (empieza con `srv-`, está en la dirección de su página).
-3. **Probarlo.** En Actions, "Alertas de seguridad", "Run workflow" sobre `main`. Tiene que terminar en verde y decir "Sin alertas" en el paso Revisar.
+3. **Probarlo.** En Actions, "Alertas de seguridad", "Run workflow" sobre `main`. Tiene que terminar en verde y decir, en el paso Revisar, cuántas líneas leyó y "Sin alertas". Cero líneas puede ser normal: en el plan gratuito Render duerme la API si nadie la usa. Que el identificador del servicio sea el correcto lo confirma el propio paso, que antes de leer verifica que el servicio exista y sea del espacio de trabajo configurado.
 
 ## Si llega un issue "Alerta de seguridad en el registro"
 
@@ -42,6 +42,7 @@ Al terminar, cerrar el issue con un comentario de qué se vio y qué se hizo. Si
 La hora quedó sin vigilar. Abrir la corrida enlazada y mirar el paso Revisar:
 
 * **Falta una variable de entorno:** completar la configuración de arriba.
+* **"El servicio configurado no existe" o "es de otro espacio de trabajo":** `RENDER_SERVICE_ID` o `RENDER_OWNER_ID` están mal copiados. Corregirlos en el entorno `produccion`.
 * **No se pudo leer el registro:** la clave puede estar revocada o Render puede estar caído. Probar la clave desde la terminal:
 
   ```sh
