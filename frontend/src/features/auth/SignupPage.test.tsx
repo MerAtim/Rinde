@@ -73,16 +73,45 @@ describe("Crear cuenta", () => {
       await screen.findByRole("heading", { name: "Guardá tu código de recuperación" }),
     ).toBeInTheDocument();
     expect(screen.getByText(CODE)).toBeInTheDocument();
+    // Sin email, perder el código es perder la cuenta: se dice al lado del código.
+    expect(screen.getByText("Si lo perdés, no hay vuelta atrás")).toBeInTheDocument();
+    expect(screen.getByText(/Nadie puede recuperarla, ni siquiera nosotros/)).toBeInTheDocument();
     const continueButton = screen.getByRole("button", { name: "Continuar" });
     expect(continueButton).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Copiar" }));
     expect(await navigator.clipboard.readText()).toBe(CODE);
 
-    await user.click(screen.getByRole("checkbox", { name: "Guardé el código en un lugar seguro" }));
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Guardé el código y sé que sin él no puedo recuperar la cuenta",
+      }),
+    );
     await user.click(continueButton);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Resumen" })).toBeInTheDocument();
+  });
+
+  it("antes de crearla avisa que el código es la única forma de volver a entrar", async () => {
+    mockApi(NO_SESSION);
+    renderWithProviders(<App />, { route: "/signup" });
+
+    expect(
+      await screen.findByText(/la única forma de volver a entrar si olvidás la contraseña/),
+    ).toBeInTheDocument();
+  });
+
+  it("la pantalla del código no tiene problemas de accesibilidad", async () => {
+    mockApi({
+      ...NO_SESSION,
+      "POST /api/auth/register": jsonResponse(201, { username: "mechi", recovery_code: CODE }),
+    });
+    const { container } = renderWithProviders(<App />, { route: "/signup" });
+
+    await fillAndSubmit("mechi", PASSPHRASE);
+    await screen.findByRole("heading", { name: "Guardá tu código de recuperación" });
+
+    await expectNoA11yViolations(container);
   });
 
   it("no tiene problemas de accesibilidad", async () => {

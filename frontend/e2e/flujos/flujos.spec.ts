@@ -44,9 +44,11 @@ async function registrarse(page: Page): Promise<{ usuario: string; frase: string
   ).toBeVisible();
   await expect(page.getByText(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){4}$/)).toBeVisible();
   // React Aria oculta el input: se toca la etiqueta, como lo hace una persona.
-  await page.getByText("Guardé el código en un lugar seguro").click();
+  await page.getByText("Guardé el código y sé que sin él no puedo recuperar la cuenta").click();
   await expect(
-    page.getByRole("checkbox", { name: "Guardé el código en un lugar seguro" }),
+    page.getByRole("checkbox", {
+      name: "Guardé el código y sé que sin él no puedo recuperar la cuenta",
+    }),
   ).toBeChecked();
   await page.getByRole("button", { name: "Continuar" }).click();
   await enElInicio(page);

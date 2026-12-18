@@ -7,6 +7,7 @@ import { Alert } from "../../shared/ui/Alert";
 import { Button } from "../../shared/ui/Button";
 import { Checkbox } from "../../shared/ui/Checkbox";
 import { cx } from "../../shared/ui/cx";
+import { Icon } from "../../shared/ui/Icon";
 import styles from "./RecoveryCodePage.module.css";
 import { useSetSession } from "./useSession";
 
@@ -75,6 +76,18 @@ export function RecoveryCodePage() {
         <p className={cx(styles.code)} aria-label={t("auth.code.label")}>
           {recoveryCode}
         </p>
+        {/*
+          Sin email (ADR-0007), perder el código y la contraseña es perder la
+          cuenta. Se dice sin rodeos y cerca del código, no en letra chica.
+          No es role="alert": está desde que se abre la pantalla y se lee en orden.
+        */}
+        <div className={cx(styles.warning)}>
+          <Icon name="warning" size={20} />
+          <div>
+            <p className={cx(styles.warningTitle)}>{t("auth.code.warningTitle")}</p>
+            <p>{t("auth.code.warningBody")}</p>
+          </div>
+        </div>
         <div className={cx(styles.actions)}>
           <Button
             variant="tonal"
