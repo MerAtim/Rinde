@@ -1,0 +1,140 @@
+name: Alertas de seguridad
+
+# Cada hora lee en Render los eventos de seguridad de la hora anterior y, si
+# alguno pasa su umbral, lo avisa en un issue (ADR-0040, cierra el hueco de
+# ADR-0035). GitHub manda el aviso por mail y en la app a quien sigue el repo.
+#
+# El repositorio es público: el issue lleva solo conteos, nunca direcciones
+# IP ni cuentas. El detalle se busca en el registro de Render. Guía de qué
+# hacer con cada alerta: docs/alertas-de-seguridad.md.
+#
+# Dos trabajos con permisos separados: el que tiene la clave de Render no
+# puede escribir en el repositorio, y el que escribe issues no ve la clave.
+#
+# GitHub desactiva los workflows programados de un repositorio público después
+# de 60 días sin actividad. Si eso pasa, se reactiva desde la pestaña Actions.
+
+on:
+  schedule:
+    # Minuto 17 de cada hora. Minuto no redondo: en punto, GitHub demora o
+    # descarta corridas programadas por la carga. La ventana es la última hora
+    # completa, así que una corrida demorada revisa la misma hora.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alertas-de-seguridad
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    name: Revisar la hora anterior
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # El entorno solo admite main: desde otra rama no se llega a la clave.
+    environment: produccion
+    outputs:
+      resultado: ${{ steps.revisar.outputs.resultado }}
+      informe: ${{ steps.revisar.outputs.informe }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Instalar dependencias
+        run: uv sync --locked --no-dev
+
+      # Sale con 0 sin alerta, 1 con alerta (y escribe el informe) y 2 si no
+      # pudo leer el registro. El informe lo arma el código (solo conteos), así
+      # que el delimitador de la salida no puede aparecer dentro.
+      - name: Revisar
+        id: revisar
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_OWNER_ID: ${{ vars.RENDER_OWNER_ID }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+        run: |
+          informe="$RUNNER_TEMP/informe.md"
+          codigo=0
+          uv run --locked --no-dev python -m rinde.monitoring "$informe" || codigo=$?
+          case "$codigo" in
+            0) echo "resultado=sin-alerta" >> "$GITHUB_OUTPUT" ;;
+            1)
+              echo "resultado=alerta" >> "$GITHUB_OUTPUT"
+              {
+                echo "informe<<FIN_DEL_INFORME"
+                cat "$informe"
+                echo "FIN_DEL_INFORME"
+              } >> "$GITHUB_OUTPUT"
+              ;;
+            *) echo "resultado=sin-lectura" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  aviso:
+    name: Aviso en un issue
+    needs: [revisar]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Vacío si el primer trabajo falló antes de revisar: cuenta como sin lectura.
+      RESULTADO: ${{ needs.revisar.outputs.resultado }}
+      INFORME: ${{ needs.revisar.outputs.informe }}
+      CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITULO_ALERTA: "Alerta de seguridad en el registro"
+      TITULO_LECTURA: "Alertas de seguridad: no se pudo leer el registro"
+    steps:
+      - name: Abrir, comentar o cerrar los issues
+        run: |
+          abierto() {
+            TITULO="$1" gh issue list --state open --search "in:title \"$1\"" --json number,title \
+              --jq "map(select(.title == env.TITULO)) | first | .number // empty"
+          }
+          avisar() {
+            local numero
+            numero="$(abierto "$1")"
+            if [[ -n "$numero" ]]; then
+              gh issue comment "$numero" --body "$2"
+            else
+              gh issue create --title "$1" --body "$2"
+            fi
+          }
+          cerrar_lectura() {
+            local numero
+            numero="$(abierto "$TITULO_LECTURA")"
+            if [[ -n "$numero" ]]; then
+              gh issue close "$numero" --comment "El registro se volvió a leer bien: $CORRIDA"
+            fi
+          }
+
+          case "$RESULTADO" in
+            alerta)
+              # La alerta no se cierra sola: la cierra quien la revisó.
+              avisar "$TITULO_ALERTA" "$(printf '%s\nCorrida: %s\n' "$INFORME" "$CORRIDA")"
+              cerrar_lectura
+              ;;
+            sin-alerta)
+              cerrar_lectura
+              ;;
+            *)
+              avisar "$TITULO_LECTURA" "No se pudo leer el registro de Render, así que esta hora quedó sin vigilar. Puede ser la clave de la API vencida o revocada, Render caído o un cambio en su API. El detalle está en $CORRIDA"
+              exit 1
+              ;;
+          esac
