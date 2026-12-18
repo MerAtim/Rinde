@@ -130,6 +130,7 @@ containers = [
     "rinde.inflation",
     "rinde.demo",
     "rinde.privacy",
+    "rinde.monitoring",
 ]
 layers = ["(api) | infrastructure", "application", "(domain)"]
 
@@ -160,6 +161,7 @@ source_modules = [
     "rinde.inflation.domain",
     "rinde.demo.application",
     "rinde.privacy.application",
+    "rinde.monitoring.application",
     "rinde.shared.domain",
 ]
 forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "pydantic", "httpx", "argon2"]
@@ -182,6 +184,17 @@ forbidden_modules = [
     "rinde.alerts",
     "rinde.imports",
     "rinde.inflation",
+    "rinde.monitoring",
+]
+
+[[tool.importlinter.contracts]]
+name = "Monitoreo no depende de ningún módulo: lee el formato del registro, no su código"
+type = "forbidden"
+source_modules = ["rinde.monitoring"]
+forbidden_modules = [
+    "rinde.auth", "rinde.accounts", "rinde.transactions", "rinde.rates", "rinde.preferences",
+    "rinde.health", "rinde.dashboard", "rinde.budgets", "rinde.alerts", "rinde.imports",
+    "rinde.inflation", "rinde.demo", "rinde.privacy", "rinde.main", "rinde.config",
 ]
 
 [[tool.importlinter.contracts]]
