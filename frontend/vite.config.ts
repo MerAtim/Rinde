@@ -2,9 +2,12 @@ import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vitest/config";
 
+import { serviceWorker } from "./vite-plugins/serviceWorker.ts";
+
 export default defineConfig({
   // svgr convierte cada ícono en un componente: solo se empaquetan los que se importan.
-  plugins: [react(), svgr()],
+  // serviceWorker compila sw/ como /sw.js con la lista de la cáscara (ADR-0039).
+  plugins: [react(), svgr(), serviceWorker()],
   build: {
     // Vite incrusta como data: los recursos chicos, y la CSP (font-src 'self')
     // bloquea una fuente incrustada: las tipografías siempre van como archivo
@@ -39,6 +42,14 @@ export default defineConfig({
         test: {
           name: "worker",
           include: ["worker/**/*.test.ts"],
+          environment: "node",
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "service-worker",
+          include: ["sw/**/*.test.ts", "vite-plugins/**/*.test.ts"],
           environment: "node",
         },
       },
