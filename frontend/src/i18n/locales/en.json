@@ -129,7 +129,9 @@
       "loading": "Loading",
       "waking": "Waking up the server: the first visit of the day can take up to a minute.",
       "error": "Cannot reach Rinde",
-      "retry": "Try again"
+      "retry": "Try again",
+      "offline": "No internet connection",
+      "offlineHint": "Rinde opens on its own as soon as you are back online."
     },
     "errors": {
       "USERNAME_REQUIRED": "Enter your username.",
@@ -697,6 +699,9 @@
         "body": "Your reference currency, the dollar rate, two-step verification and a copy of your data."
       }
     }
+  },
+  "pwa": {
+    "offline": "Offline: what you see may be out of date, and nothing is saved until you are back online."
   },
   "budgets": {
     "title": "Budgets",

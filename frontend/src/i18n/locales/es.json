@@ -129,7 +129,9 @@
       "loading": "Cargando",
       "waking": "Despertando el servidor: la primera visita del día puede tardar hasta un minuto.",
       "error": "Sin conexión con Rinde",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "offline": "Sin conexión a internet",
+      "offlineHint": "Rinde se abre solo apenas vuelva la red."
     },
     "errors": {
       "USERNAME_REQUIRED": "Ingresá tu nombre de usuario.",
@@ -697,6 +699,9 @@
         "body": "Tu moneda de referencia, el tipo de dólar, la verificación en dos pasos y la copia de tus datos."
       }
     }
+  },
+  "pwa": {
+    "offline": "Sin conexión: lo que ves puede no estar al día y no se guarda nada hasta que vuelva la red."
   },
   "budgets": {
     "title": "Presupuestos",

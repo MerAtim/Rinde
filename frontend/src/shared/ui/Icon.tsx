@@ -19,6 +19,7 @@ import Inventory2 from "@material-symbols/svg-400/rounded/inventory_2.svg?react"
 import LightMode from "@material-symbols/svg-400/rounded/light_mode.svg?react";
 import Logout from "@material-symbols/svg-400/rounded/logout.svg?react";
 import Close from "@material-symbols/svg-400/rounded/close.svg?react";
+import CloudOff from "@material-symbols/svg-400/rounded/cloud_off.svg?react";
 import Delete from "@material-symbols/svg-400/rounded/delete.svg?react";
 import Edit from "@material-symbols/svg-400/rounded/edit.svg?react";
 import Explore from "@material-symbols/svg-400/rounded/explore.svg?react";
@@ -52,6 +53,7 @@ const ICONS = {
   cash: Payments,
   check: Check,
   close: Close,
+  "cloud-off": CloudOff,
   "check-circle": CheckCircleFill,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,

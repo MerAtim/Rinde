@@ -1,0 +1,19 @@
+/* La región queda siempre montada para que el lector de pantalla anuncie el cambio. */
+.region:empty {
+  display: none;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--rinde-space-3);
+  padding: var(--rinde-space-3) var(--rinde-space-4);
+  border-radius: var(--rinde-shape-field);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font: 500 14px/20px var(--md-ref-typeface-plain);
+}
+
+.banner svg {
+  flex: none;
+}

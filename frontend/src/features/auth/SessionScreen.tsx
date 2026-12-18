@@ -12,7 +12,8 @@ import styles from "./SessionScreen.module.css";
 const SLOW_AFTER_MS = 2000;
 
 interface SessionScreenProps {
-  state: "loading" | "error";
+  /** `offline`: el pedido de la sesión está en pausa hasta que vuelva la red (ADR-0039). */
+  state: "loading" | "error" | "offline";
   onRetry?: () => void;
 }
 
@@ -39,6 +40,11 @@ export function SessionScreen({ state, onRetry }: SessionScreenProps) {
           <>
             <ProgressCircle label={t("auth.session.loading")} />
             {slow ? <p className={cx(styles.hint)}>{t("auth.session.waking")}</p> : null}
+          </>
+        ) : state === "offline" ? (
+          <>
+            <StatusChip tone="neutral" icon="cloud-off" label={t("auth.session.offline")} />
+            <p className={cx(styles.hint)}>{t("auth.session.offlineHint")}</p>
           </>
         ) : (
           <>
