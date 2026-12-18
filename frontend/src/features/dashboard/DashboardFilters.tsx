@@ -20,7 +20,12 @@ export function DashboardFilters({ accounts, values, onChange }: DashboardFilter
   const { t } = useTranslation();
 
   return (
-    <div role="group" aria-label={t("dashboard.filters.label")} className={cx(styles.filters)}>
+    <div
+      role="group"
+      aria-label={t("dashboard.filters.label")}
+      className={cx(styles.filters)}
+      data-tour="filters"
+    >
       <Select
         label={t("dashboard.filters.period")}
         placeholder={t("dashboard.filters.months", { count: values.months })}

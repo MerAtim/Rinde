@@ -16,6 +16,7 @@ import {
   isDashboardApiError,
   type Unconverted,
 } from "./api";
+import { HomeTour } from "../tour/HomeTour";
 import { ChartCard } from "./ChartCard";
 import styles from "./Dashboard.module.css";
 import { DashboardFilters } from "./DashboardFilters";
@@ -58,6 +59,8 @@ export function Dashboard() {
           {t("dashboard.empty.title")}
         </h1>
         <p className={cx(styles.muted)}>{t("dashboard.empty.body")}</p>
+        {/* Debajo del título: la invitación es un h2 y no puede ir antes del h1. */}
+        <HomeTour />
         <FirstSteps
           fallback={
             <LinkButton to="/accounts/new" icon="add">
@@ -82,6 +85,7 @@ export function Dashboard() {
           </p>
         ) : null}
       </header>
+      <HomeTour />
       <FirstSteps />
       {accounts.isSuccess ? (
         <DashboardFilters
@@ -157,7 +161,7 @@ function Summary({ data, isUpdating, prices, onPricesChange }: SummaryProps) {
           {t("dashboard.updating")}
         </p>
       ) : null}
-      <section className={cx(styles.hero)} aria-labelledby="net-worth-today">
+      <section className={cx(styles.hero)} aria-labelledby="net-worth-today" data-tour="net-worth">
         <h2 id="net-worth-today" className={cx(styles.heroLabel)}>
           {t("dashboard.netWorth.heading")} · {t("dashboard.netWorth.today")}
         </h2>

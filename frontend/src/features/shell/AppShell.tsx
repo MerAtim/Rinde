@@ -64,7 +64,12 @@ export function AppShell() {
             <AlertsButton />
             <LanguageSelector />
             <ThemeToggle />
-            <LinkIconButton to="/preferences" icon="settings" label={t("preferences.title")} />
+            <LinkIconButton
+              to="/preferences"
+              icon="settings"
+              label={t("preferences.title")}
+              data-tour="settings"
+            />
             {isWide ? (
               <Button
                 variant="text"

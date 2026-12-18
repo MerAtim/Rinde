@@ -1,0 +1,52 @@
+/* Mismo ancho y misma superficie que los primeros pasos: se leen como una familia. */
+.invite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--rinde-space-3) var(--rinde-space-4);
+  width: 100%;
+  max-width: 40rem;
+  box-sizing: border-box;
+  padding: var(--rinde-space-4) var(--rinde-space-5);
+  border-radius: var(--rinde-shape-card);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: inset 0 1px 0 var(--rinde-edge-light);
+}
+
+.invite > svg {
+  margin-top: 2px;
+  color: var(--md-sys-color-primary);
+}
+
+.text {
+  display: grid;
+  gap: var(--rinde-space-1);
+}
+
+.title {
+  margin: 0;
+  font: 500 16px/24px var(--md-ref-typeface-plain);
+}
+
+.body {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+}
+
+.actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rinde-space-2);
+}
+
+/* Recibe el foco al cerrar, pero no es un control: sin anillo de foco. */
+.note {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+  outline: none;
+}

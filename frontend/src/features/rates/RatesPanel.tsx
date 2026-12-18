@@ -18,8 +18,8 @@ export function RatesPanel() {
   const rates = useTodayRates();
 
   return (
-    <section aria-labelledby="rates-heading" className={cx(styles.card)}>
-      <h2 id="rates-heading" className={cx(styles.heading)}>
+    <section aria-labelledby="rates-heading" className={cx(styles.card)} data-tour="rates">
+      <h2 id="rates-heading" className={cx(styles.heading)} data-tour="rates-heading">
         {t("rates.heading")}
       </h2>
       {rates.status === "pending" && (
