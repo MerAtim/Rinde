@@ -47,16 +47,38 @@ async def test_without_alert_it_exits_zero_with_no_report() -> None:
     assert fake.windows == [previous_hour(NOW)]
 
 
+async def test_it_says_how_many_lines_it_read(capsys: pytest.CaptureFixture[str]) -> None:
+    batch = LogBatch([*failures(3).messages, "una línea que no es un evento"], truncated=False)
+
+    await run(FakeSource(batch), NOW)
+
+    out = capsys.readouterr().out
+    assert "Leídas 4 líneas entre 14:00 y 15:00 UTC, 3 eventos de seguridad." in out
+    assert "Sin alertas." in out
+
+
 async def test_with_alert_it_returns_the_report() -> None:
     code, report = await run(FakeSource(failures(30)), NOW)
 
     assert code == ALERT
     assert report is not None
     assert "authn_login_fail" in report
+    assert "Líneas leídas: 30 (30 eventos de seguridad)." in report
 
 
 async def test_if_the_log_cannot_be_read_it_says_so() -> None:
     assert await run(FakeSource(None), NOW) == (UNAVAILABLE, None)
+
+
+async def test_it_says_why_the_log_could_not_be_read(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class WrongService(FakeSource):
+        async def security_lines(self, start: datetime, end: datetime) -> LogBatch:
+            raise LogSourceUnavailableError("el servicio es de otro espacio de trabajo")
+
+    assert await run(WrongService(None), NOW) == (UNAVAILABLE, None)
+    assert "el servicio es de otro espacio de trabajo" in capsys.readouterr().err
 
 
 def test_without_configuration_it_fails_loudly_and_writes_nothing(

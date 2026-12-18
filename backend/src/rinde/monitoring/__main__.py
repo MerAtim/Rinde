@@ -45,12 +45,18 @@ async def run(source: LogSource, now: datetime) -> tuple[int, str | None]:
     start, end = previous_hour(now)
     try:
         batch = await source.security_lines(start, end)
-    except LogSourceUnavailableError:
-        sys.stderr.write("No se pudo leer el registro de Render.\n")
+    except LogSourceUnavailableError as error:
+        # Los motivos son textos fijos de render_logs.py: nunca llevan la clave.
+        reason = f": {error}" if str(error) else ""
+        sys.stderr.write(f"No se pudo leer el registro de Render{reason}.\n")
         return UNAVAILABLE, None
     assessment = assess(start, end, batch)
+    sys.stdout.write(
+        f"Leídas {assessment.lines_read} líneas entre {start:%H:%M} y {end:%H:%M} UTC, "
+        f"{assessment.events} eventos de seguridad.\n"
+    )
     if not assessment.alert:
-        sys.stdout.write(f"Sin alertas entre {start:%H:%M} y {end:%H:%M} UTC.\n")
+        sys.stdout.write("Sin alertas.\n")
         return NO_ALERT, None
     sys.stdout.write(f"Alerta: {len(assessment.findings)} umbral(es) superado(s).\n")
     return ALERT, render_report(assessment)

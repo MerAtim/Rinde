@@ -1,6 +1,7 @@
 """Lectura del registro con la API de Render: paginación, validación y fallas (ADR-0040)."""
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import httpx
@@ -16,8 +17,25 @@ START = datetime(2026, 12, 18, 14, tzinfo=UTC)
 END = datetime(2026, 12, 18, 15, tzinfo=UTC)
 
 
+SERVICE = {"id": "srv-api", "ownerId": "tea-owner", "name": "rinde-api"}
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
 def source(client: httpx.AsyncClient) -> RenderLogSource:
     return RenderLogSource(client, owner_id="tea-owner", service_id="srv-api")
+
+
+def with_service(logs: Handler, service: object = SERVICE) -> Handler:
+    """Contesta la consulta del servicio y pasa las de logs a `logs`."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/services/srv-api":
+            return httpx.Response(200, json=service)
+        assert request.url.path == "/v1/logs"
+        return logs(request)
+
+    return handler
 
 
 async def test_it_asks_for_the_window_of_the_service_and_follows_the_pages() -> None:
@@ -36,7 +54,7 @@ async def test_it_asks_for_the_window_of_the_service_and_follows_the_pages() -> 
         requests.append(request)
         return httpx.Response(200, json=pages[len(requests) - 1])
 
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(with_service(handler))) as client:
         batch = await source(client).security_lines(START, END)
 
     assert list(batch.messages) == ["uno", "dos", "tres"]
@@ -62,7 +80,7 @@ async def test_it_stops_at_the_page_limit_and_says_the_batch_is_partial(
     }
 
     async with httpx.AsyncClient(
-        transport=httpx.MockTransport(lambda _: httpx.Response(200, json=endless))
+        transport=httpx.MockTransport(with_service(lambda _: httpx.Response(200, json=endless)))
     ) as client:
         batch = await source(client).security_lines(START, END)
 
@@ -83,7 +101,45 @@ async def test_it_stops_at_the_page_limit_and_says_the_batch_is_partial(
 async def test_an_unusable_answer_is_reported_not_taken_as_silence(
     response: httpx.Response,
 ) -> None:
-    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: response)) as client:
+    transport = httpx.MockTransport(with_service(lambda _: response))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(LogSourceUnavailableError):
+            await source(client).security_lines(START, END)
+
+
+@pytest.mark.parametrize(
+    "service",
+    [
+        {"id": "srv-api", "ownerId": "tea-otro"},
+        {"id": "srv-otro", "ownerId": "tea-owner"},
+        {"name": "sin identificadores"},
+        ["no", "es", "un", "objeto"],
+    ],
+)
+async def test_a_service_outside_the_workspace_is_reported_before_reading(
+    service: object,
+) -> None:
+    """Si no, un identificador equivocado daría cero líneas: una hora falsamente tranquila."""
+    logs_read: list[httpx.Request] = []
+
+    def logs(request: httpx.Request) -> httpx.Response:
+        logs_read.append(request)
+        return httpx.Response(200, json={"hasMore": False, "logs": []})
+
+    transport = httpx.MockTransport(with_service(logs, service))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(LogSourceUnavailableError):
+            await source(client).security_lines(START, END)
+
+    assert logs_read == []
+
+
+async def test_a_service_that_does_not_exist_is_reported() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/services/srv-api"
+        return httpx.Response(404, json={"message": "not found"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         with pytest.raises(LogSourceUnavailableError):
             await source(client).security_lines(START, END)
 

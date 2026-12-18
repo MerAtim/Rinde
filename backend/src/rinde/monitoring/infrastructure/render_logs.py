@@ -4,10 +4,16 @@
 `nextStartTime` y `nextEndTime` piden la página siguiente mientras `hasMore`.
 La respuesta se valida como cualquier dato de un tercero: lo que no tiene la
 forma esperada corta la lectura con `LogSourceUnavailableError`.
+
+Antes de leer se confirma con `GET /v1/services/{id}` que el servicio existe y
+es del espacio de trabajo configurado. Sin eso, un identificador equivocado
+devolvería cero líneas y se leería como una hora tranquila. Una hora sin líneas
+no alcanza como señal: en el plan Hobby la API se duerme si nadie la usa.
 """
 
 from dataclasses import dataclass
 from datetime import datetime
+from urllib.parse import quote
 
 import httpx
 
@@ -34,6 +40,7 @@ class RenderLogSource:
         self._service_id = service_id
 
     async def security_lines(self, start: datetime, end: datetime) -> LogBatch:
+        await self._check_service()
         messages: list[str] = []
         page_start, page_end = start, end
         for _ in range(MAX_PAGES):
@@ -49,21 +56,30 @@ class RenderLogSource:
                     "limit": PAGE_SIZE,
                 },
             )
-            try:
-                body = await get_json(
-                    self._client,
-                    str(url),
-                    timeout_seconds=TIMEOUT_SECONDS,
-                    max_bytes=MAX_RESPONSE_BYTES,
-                )
-            except SourceUnavailableError as error:
-                raise LogSourceUnavailableError from error
-            page = _parse_page(body)
+            page = _parse_page(await self._get(str(url)))
             messages.extend(page.messages)
             if page.next_window is None:
                 return LogBatch(messages, truncated=False)
             page_start, page_end = page.next_window
         return LogBatch(messages, truncated=True)
+
+    async def _check_service(self) -> None:
+        body = await self._get(f"{API_BASE}/services/{quote(self._service_id, safe='')}")
+        if not isinstance(body, dict) or body.get("id") != self._service_id:
+            raise LogSourceUnavailableError("el servicio configurado no existe")
+        if body.get("ownerId") != self._owner_id:
+            raise LogSourceUnavailableError("el servicio es de otro espacio de trabajo")
+
+    async def _get(self, url: str) -> object:
+        try:
+            return await get_json(
+                self._client,
+                url,
+                timeout_seconds=TIMEOUT_SECONDS,
+                max_bytes=MAX_RESPONSE_BYTES,
+            )
+        except SourceUnavailableError as error:
+            raise LogSourceUnavailableError from error
 
 
 @dataclass(frozen=True, slots=True)
