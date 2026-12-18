@@ -35,11 +35,22 @@ describe("SessionScreen", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("sin red explica que abre sola cuando vuelva, sin botón de reintentar", () => {
+    render(<SessionScreen state="offline" />);
+
+    expect(screen.getByText("Sin conexión a internet")).toBeInTheDocument();
+    expect(screen.getByText(/se abre solo apenas vuelva la red/)).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("no tiene problemas de accesibilidad en ningún estado", async () => {
     const { container, rerender } = render(<SessionScreen state="loading" />);
     await expectNoA11yViolations(container);
 
     rerender(<SessionScreen state="error" onRetry={() => undefined} />);
+    await expectNoA11yViolations(container);
+
+    rerender(<SessionScreen state="offline" />);
     await expectNoA11yViolations(container);
   });
 });

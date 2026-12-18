@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiRequestError } from "../../shared/api/http";
 import { mockApi } from "../../test/api";
+import { setBrowserOnline } from "../../test/network";
 import { jsonResponse, renderWithProviders } from "../../test/render";
 import { RequireSession } from "./SessionRoutes";
 import { retryWhileWaking, WAKE_MAX_RETRIES, wakeRetryDelay } from "./useSession";
@@ -61,5 +62,37 @@ describe("RequireSession mientras la API despierta", () => {
     expect(await screen.findByText("Inicio", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.queryByText("Sin conexión con Rinde")).not.toBeInTheDocument();
     expect(calls).toBe(2);
+  });
+});
+
+describe("RequireSession sin red", () => {
+  it("dice que no hay conexión, no que el servidor despierta, y entra apenas vuelve la red", async () => {
+    let online = false;
+    mockApi({
+      "GET /api/auth/me": () => {
+        if (!online) {
+          throw new TypeError("Failed to fetch");
+        }
+        return jsonResponse(200, { username: "mechi", demo_expires_at: null });
+      },
+    });
+    setBrowserOnline(false);
+
+    renderWithProviders(
+      <Routes>
+        <Route element={<RequireSession />}>
+          <Route path="/" element={<p>Inicio</p>} />
+        </Route>
+      </Routes>,
+    );
+
+    expect(await screen.findByText("Sin conexión a internet")).toBeInTheDocument();
+    expect(screen.queryByText(/Despertando el servidor/)).not.toBeInTheDocument();
+
+    // Vuelve la red: se pide ya, sin esperar el próximo reintento.
+    online = true;
+    setBrowserOnline(true);
+
+    expect(await screen.findByText("Inicio")).toBeInTheDocument();
   });
 });

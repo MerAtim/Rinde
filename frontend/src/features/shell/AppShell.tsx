@@ -8,6 +8,7 @@ import { AlertsButton } from "../alerts/AlertsButton";
 import { logout } from "../auth/api";
 import { useSession, useSetSession } from "../auth/useSession";
 import { useGenerateDueInstallments } from "../installments/useInstallments";
+import { OfflineBanner } from "../pwa/OfflineBanner";
 import { useGenerateDueRecurring } from "../recurring/useRecurring";
 import { announcementFrom } from "../../shared/navigation/announcement";
 import { ThemeToggle } from "../../shared/theme/ThemeToggle";
@@ -97,6 +98,7 @@ export function AppShell() {
       <div className={cx(styles.layout)}>
         <NavigationRail label={t("nav.label")} destinations={destinations} />
         <main className={cx(styles.main)}>
+          <OfflineBanner />
           {demoExpiresAt ? <DemoBanner expiresAt={demoExpiresAt} /> : null}
           {signOut.isError ? <Alert>{t("auth.errors.NETWORK_ERROR")}</Alert> : null}
           <p role="status" className={cx(styles.announcement)}>
