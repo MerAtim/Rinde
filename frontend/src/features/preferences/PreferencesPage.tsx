@@ -5,6 +5,7 @@ import { Alert } from "../../shared/ui/Alert";
 import { DeleteAccountSection } from "../auth/DeleteAccountSection";
 import { TwoFactorSection } from "../auth/TwoFactorSection";
 import { ExportDataSection } from "../privacy/ExportDataSection";
+import { InstallSection } from "../pwa/InstallSection";
 import { TourSection } from "../tour/TourSection";
 import { Button } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
@@ -34,6 +35,7 @@ export function PreferencesPage() {
       {/* El formulario arranca con lo guardado: se monta recién cuando llegó. */}
       {preferences.isSuccess ? <PreferencesForm saved={preferences.data} /> : null}
       <TourSection />
+      <InstallSection />
       <TwoFactorSection />
       {/* Primero la copia: así quien va a borrar su cuenta ve antes cómo llevarse sus datos. */}
       <ExportDataSection />

@@ -701,7 +701,14 @@
     }
   },
   "pwa": {
-    "offline": "Offline: what you see may be out of date, and nothing is saved until you are back online."
+    "offline": "Offline: what you see may be out of date, and nothing is saved until you are back online.",
+    "install": {
+      "title": "Install the app",
+      "description": "Rinde can be installed on your phone or computer and opened like any other app, with its own icon. Your data is not stored on the device: it is always requested from the server.",
+      "action": "Install Rinde",
+      "installed": "You are already using the installed app.",
+      "manual": "From the browser menu: on iPhone, Share and then Add to Home Screen; on Android or a computer, Install app."
+    }
   },
   "budgets": {
     "title": "Budgets",

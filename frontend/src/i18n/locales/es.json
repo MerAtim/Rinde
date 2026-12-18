@@ -701,7 +701,14 @@
     }
   },
   "pwa": {
-    "offline": "Sin conexión: lo que ves puede no estar al día y no se guarda nada hasta que vuelva la red."
+    "offline": "Sin conexión: lo que ves puede no estar al día y no se guarda nada hasta que vuelva la red.",
+    "install": {
+      "title": "Instalar la app",
+      "description": "Rinde se puede instalar en el celular o la computadora y abrirse como una app más, con su ícono. Tus datos no se guardan en el dispositivo: siempre se piden al servidor.",
+      "action": "Instalar Rinde",
+      "installed": "Ya la estás usando instalada.",
+      "manual": "Desde el menú del navegador: en iPhone, Compartir y después Agregar a inicio; en Android o en la computadora, Instalar app."
+    }
   },
   "budgets": {
     "title": "Presupuestos",
