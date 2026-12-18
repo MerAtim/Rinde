@@ -93,8 +93,9 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   restaurarlo (ADR-0033)
 * [x] Borrar la cuenta con todos sus datos, confirmado con la contraseña (ADR-0034)
 * [x] Exportar todos los datos propios en un JSON (ADR-0034)
-* [x] Registro de eventos de seguridad con el vocabulario de OWASP (ADR-0035). Faltan
-  las alertas: hoy alguien tiene que mirar el registro
+* [x] Registro de eventos de seguridad con el vocabulario de OWASP (ADR-0035)
+* [x] Alertas sobre el registro de seguridad: un workflow lo lee cada hora y avisa en
+  un issue, solo con conteos, si algo pasa su umbral (ADR-0040)
 * [x] Política de seguridad (SECURITY.md) con reporte privado en GitHub, y modelo de
   amenazas STRIDE con los riesgos aceptados y lo que los cerraría
 * [x] Un rol de la base para las migraciones y otro, que solo lee y escribe filas, para

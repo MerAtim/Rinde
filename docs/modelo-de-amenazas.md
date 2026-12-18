@@ -151,12 +151,14 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | I | Un secreto subido al repositorio | Escaneo de secretos con gitleaks en cada cambio, y protección contra pushes de GitHub | `ci.yml` |
 | T | Un cambio entra sin revisión ni pruebas | `main` protegida: solo por PR con la CI en verde; Dependabot integra solo parches | [ADR-0004](adr/0004-estrategia-de-ramas.md), [ADR-0015](adr/0015-auto-merge-de-dependabot.md) |
 | I | Un respaldo descargado por quien no debe | Cifrado con GPG; la clave privada no está en GitHub | [ADR-0033](adr/0033-respaldos-de-la-base.md) |
+| I | La clave de Render de las alertas se filtra y expone el registro | Clave de solo lectura y de un solo espacio de trabajo, en el entorno `produccion` (solo `main`); el trabajo que la usa no puede escribir en el repositorio; se revoca al instante | [ADR-0040](adr/0040-alertas-de-seguridad.md), `alertas-de-seguridad.yml` |
+| I | Una alerta publica datos personales en el repositorio público | El informe lleva solo conteos; un test verifica que no salgan direcciones ni cuentas | [ADR-0040](adr/0040-alertas-de-seguridad.md) |
 
 ## Riesgos aceptados y pendientes
 
 Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerraría.
 
-1. **No hay alertas.** El registro de seguridad existe, pero alguien tiene que mirarlo, y Render lo guarda 7 días en el plan gratuito ([ADR-0035](adr/0035-registro-de-eventos-de-seguridad.md)). **Lo cierra:** reenviar el registro a un recolector con reglas de alerta.
+1. **Las alertas llegan con hasta una hora de demora.** Un workflow lee el registro cada hora y avisa en un issue si algo pasa su umbral ([ADR-0040](adr/0040-alertas-de-seguridad.md)). Si GitHub saltea una corrida, esa hora queda sin revisar, y Render guarda el registro solo 7 días ([ADR-0035](adr/0035-registro-de-eventos-de-seguridad.md)). **Lo cierra:** reenviar el registro a un recolector con alertas en minutos y retención más larga.
 2. **Los topes de intentos son por ventana, no por fallas consecutivas.** Quien ya tiene la contraseña de una cuenta con la verificación en dos pasos puede probar 10 códigos cada 15 minutos, unos 960 por día: cerca de un 0,3 % diario de acertar. NIST SP 800-63B-4 pide no admitir más de 100 fallas consecutivas. Cada intento queda en el registro como `authn_mfa_fail` ([ADR-0038](adr/0038-verificacion-en-dos-pasos.md)). La verificación es opcional: sin ella, la contraseña sigue siendo el único factor, como admite NIST con los controles de [ADR-0007](adr/0007-autenticacion.md). **Lo cierra:** un tope diario por cuenta y, para el phishing, llaves de acceso cuando haya dominio propio.
 3. **Sin límite de pedidos para quien ya tiene sesión.** Una cuenta propia puede pedir mucho. Los topes de cuerpo y de PDF acotan lo más caro, y Cloudflare filtra el volumen. **Lo cierra:** un límite por usuario en los endpoints costosos.
 4. **Si Pwned Passwords no responde, se omite el control** y queda en el registro. Se prefiere no frenar un registro por un tercero; la contraseña igual cumple los 15 caracteres. **Lo cierra:** nada por ahora, es una decisión.
@@ -168,5 +170,6 @@ Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerrarí
 
 * Los controles de la API tienen tests que fallan si se rompen. Los de alcance global (CSRF, IDOR y control de origen) recorren todas las rutas en lugar de una lista escrita a mano.
 * CodeQL, la auditoría de dependencias, Trivy y gitleaks corren solos.
+* El registro de seguridad se revisa solo cada hora, y si no se puede leer también se avisa ([docs/alertas-de-seguridad.md](alertas-de-seguridad.md)).
 * Los respaldos se restauran antes de guardarse, y el ensayo trimestral prueba la guía completa.
 * Las vulnerabilidades se reportan en privado según [SECURITY.md](../SECURITY.md).
