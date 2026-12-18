@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { readFlag, writeFlag } from "../../shared/storage/flags";
 import { Button, LinkButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Icon } from "../../shared/ui/Icon";
@@ -14,27 +15,8 @@ type StepId = "account" | "movement" | "budget";
 
 const STEPS: readonly StepId[] = ["account", "movement", "budget"];
 
-// Versionada y por usuario: en una compu compartida, ocultarla en una cuenta no
-// la oculta en otra, y si la lista cambia se puede volver a mostrar.
+// Ver shared/storage/flags.ts: versionada y por usuario.
 const HIDDEN_KEY_PREFIX = "rinde:first-steps-hidden:v1:";
-
-function readHidden(key: string | null): boolean {
-  if (!key) return false;
-  try {
-    return localStorage.getItem(key) === "true";
-  } catch {
-    // Sin almacenamiento (navegación privada estricta): se muestra, nada más.
-    return false;
-  }
-}
-
-function writeHidden(key: string): void {
-  try {
-    localStorage.setItem(key, "true");
-  } catch {
-    // Si no se puede guardar, se oculta igual mientras dure la pantalla.
-  }
-}
 
 /**
  * Los primeros pasos de alguien que recién entra: abrir una cuenta, registrar
@@ -59,7 +41,7 @@ export function FirstSteps({ fallback = null }: { fallback?: ReactNode }) {
   // La sesión puede llegar después del primer render: lo guardado se lee en
   // cada render, y el estado solo recuerda que se ocultó en esta pantalla.
   const [dismissed, setDismissed] = useState(false);
-  const hidden = dismissed || readHidden(hiddenKey);
+  const hidden = dismissed || readFlag(hiddenKey);
 
   // Mientras falte un dato no se muestra nada: una lista que aparece y cambia
   // de estado al cargar confunde más de lo que ayuda.
@@ -82,7 +64,7 @@ export function FirstSteps({ fallback = null }: { fallback?: ReactNode }) {
   if (!current) return null;
 
   const hide = () => {
-    writeHidden(hiddenKey);
+    writeFlag(hiddenKey);
     setDismissed(true);
   };
 
