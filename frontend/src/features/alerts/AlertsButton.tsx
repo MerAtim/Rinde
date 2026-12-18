@@ -21,6 +21,7 @@ export function AlertsButton() {
   return (
     <LinkIconButton
       to="/alerts"
+      data-tour="alerts"
       icon={unread > 0 ? "notifications-fill" : "notifications"}
       // El badge es solo visual: el número también está en el nombre accesible.
       label={unread > 0 ? t("alerts.openUnread", { count: unread }) : t("alerts.open")}

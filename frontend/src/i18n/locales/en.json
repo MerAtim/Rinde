@@ -651,6 +651,51 @@
       }
     }
   },
+  "tour": {
+    "progress": "Step {{current}} of {{total}}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "note": "All set. You can take it again anytime from Settings.",
+    "invite": {
+      "title": "First time in Rinde?",
+      "body": "Let me show you where everything is. It takes a minute and you can stop anytime.",
+      "start": "Take the tour",
+      "dismiss": "Not now"
+    },
+    "section": {
+      "title": "App tour",
+      "description": "Go over where everything on the home screen is, step by step.",
+      "action": "Take the tour"
+    },
+    "steps": {
+      "navigation": {
+        "title": "Your screens",
+        "body": "From here you go to your accounts, your transactions and your budgets. Home brings it all together in a summary."
+      },
+      "netWorth": {
+        "title": "What you have today",
+        "body": "The total of all your accounts, in your reference currency. Further down you see how it changed month by month and what you spend on."
+      },
+      "filters": {
+        "title": "Choose what to see",
+        "body": "Change the period or look at a single account. The summary updates right away."
+      },
+      "rates": {
+        "title": "Today's dollar",
+        "body": "Official, MEP, CCL, blue, card and crypto. With the one you choose, Rinde converts your amounts to a single currency."
+      },
+      "alerts": {
+        "title": "Alerts",
+        "body": "We let you know here when spending gets close to a budget limit or goes over it."
+      },
+      "settings": {
+        "title": "Settings",
+        "body": "Your reference currency, the dollar rate, two-step verification and a copy of your data."
+      }
+    }
+  },
   "budgets": {
     "title": "Budgets",
     "subtitle": "A spending limit per category. Every month starts from zero.",

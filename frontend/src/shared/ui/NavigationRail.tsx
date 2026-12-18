@@ -26,7 +26,8 @@ interface NavigationRailProps {
  */
 export function NavigationRail({ label, destinations }: NavigationRailProps) {
   return (
-    <nav aria-label={label} className={cx(styles.rail)}>
+    // data-tour: el recorrido del inicio la señala (features/tour).
+    <nav aria-label={label} className={cx(styles.rail)} data-tour="navigation">
       <ul className={cx(styles.list)}>
         {destinations.map((destination) => (
           <li key={destination.to}>

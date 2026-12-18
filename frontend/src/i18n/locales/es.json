@@ -651,6 +651,51 @@
       }
     }
   },
+  "tour": {
+    "progress": "Paso {{current}} de {{total}}",
+    "skip": "Saltar",
+    "back": "Anterior",
+    "next": "Siguiente",
+    "done": "Listo",
+    "note": "Listo. Lo volvés a ver cuando quieras desde Configuración.",
+    "invite": {
+      "title": "¿Primera vez en Rinde?",
+      "body": "Te muestro dónde está cada cosa. Es un minuto y lo podés cortar cuando quieras.",
+      "start": "Ver recorrido",
+      "dismiss": "Ahora no"
+    },
+    "section": {
+      "title": "Recorrido por la app",
+      "description": "Repasá dónde está cada cosa del inicio, paso a paso.",
+      "action": "Ver recorrido"
+    },
+    "steps": {
+      "navigation": {
+        "title": "Tus pantallas",
+        "body": "Desde acá vas a tus cuentas, tus movimientos y tus presupuestos. El inicio junta todo en un resumen."
+      },
+      "netWorth": {
+        "title": "Cuánto tenés hoy",
+        "body": "La suma de todas tus cuentas, en tu moneda de referencia. Más abajo ves cómo cambió mes a mes y en qué gastás."
+      },
+      "filters": {
+        "title": "Elegí qué mirar",
+        "body": "Cambiá el período o mirá una sola cuenta. El resumen se actualiza al momento."
+      },
+      "rates": {
+        "title": "El dólar del día",
+        "body": "Oficial, MEP, CCL, blue, tarjeta y cripto. Con el que elijas, Rinde convierte tus montos a una sola moneda."
+      },
+      "alerts": {
+        "title": "Alertas",
+        "body": "Acá te avisamos cuando un gasto se acerca al tope de un presupuesto o lo pasa."
+      },
+      "settings": {
+        "title": "Configuración",
+        "body": "Tu moneda de referencia, el tipo de dólar, la verificación en dos pasos y la copia de tus datos."
+      }
+    }
+  },
   "budgets": {
     "title": "Presupuestos",
     "subtitle": "Un tope de gasto por categoría. Cada mes arranca de cero.",
