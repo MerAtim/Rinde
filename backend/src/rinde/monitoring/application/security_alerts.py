@@ -126,6 +126,10 @@ class Assessment:
     counts: Counter[str]
     findings: tuple[Finding, ...]
     truncated: bool
+    lines_read: int
+    """Las líneas que trajo Render: dicen que se leyó algo, no solo que no hubo alertas."""
+    events: int
+    """Las que eran eventos de seguridad de Rinde."""
 
     @property
     def alert(self) -> bool:
@@ -165,7 +169,15 @@ def assess(start: datetime, end: datetime, batch: LogBatch) -> Assessment:
                 len(batch.messages),
             )
         )
-    return Assessment(start, end, counts, tuple(findings), batch.truncated)
+    return Assessment(
+        start,
+        end,
+        counts,
+        tuple(findings),
+        batch.truncated,
+        lines_read=len(batch.messages),
+        events=len(lines),
+    )
 
 
 def render_report(assessment: Assessment) -> str:
@@ -175,7 +187,13 @@ def render_report(assessment: Assessment) -> str:
         if assessment.start.date() == assessment.end.date()
         else f"{assessment.start:%Y-%m-%d %H:%M} a {assessment.end:%Y-%m-%d %H:%M} UTC"
     )
-    lines = [f"Ventana: {window}.", "", "Pasaron su umbral:", ""]
+    lines = [
+        f"Ventana: {window}.",
+        f"Líneas leídas: {assessment.lines_read} ({assessment.events} eventos de seguridad).",
+        "",
+        "Pasaron su umbral:",
+        "",
+    ]
     lines += [
         f"* {finding.meaning}: {finding.count} (umbral {finding.threshold}, `{finding.event}`)"
         for finding in assessment.findings
