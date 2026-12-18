@@ -16,5 +16,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "playwright.flujos.config.ts", "scripts"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.flujos.config.ts",
+    "scripts",
+    "vite-plugins"
+  ]
 }

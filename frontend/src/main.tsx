@@ -6,6 +6,7 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { createQueryClient } from "./queryClient";
 import { installStaleChunkReload } from "./shared/navigation/staleChunks";
+import { registerServiceWorker } from "./shared/pwa/registerServiceWorker";
 // Tipografías autoalojadas (ADR-0006): la CSP no permite fuentes de terceros.
 import "@fontsource-variable/lexend/wght.css";
 import "@fontsource-variable/google-sans-flex/opsz.css";
@@ -19,6 +20,11 @@ if (!container) {
 }
 
 installStaleChunkReload();
+// Solo en el build: en desarrollo, un service worker serviría código viejo
+// mientras se edita (ADR-0039).
+if (import.meta.env.PROD) {
+  registerServiceWorker();
+}
 const queryClient = createQueryClient();
 
 createRoot(container).render(

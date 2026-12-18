@@ -11,3 +11,8 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# El service worker se revisa en cada visita: si se cacheara, una versión vieja
+# seguiría controlando la app (ADR-0039). En nginx lo cubre location /.
+/sw.js
+  Cache-Control: no-cache

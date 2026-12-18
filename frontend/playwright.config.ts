@@ -34,6 +34,9 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
+    // El build registra un service worker (ADR-0039). Las pruebas de maquetado
+    // no lo necesitan y así cada una arranca igual; pwa.spec.ts lo habilita.
+    serviceWorkers: "block",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

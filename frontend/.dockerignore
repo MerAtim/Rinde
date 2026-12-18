@@ -13,7 +13,10 @@
 !tsconfig.app.json
 !tsconfig.node.json
 !tsconfig.worker.json
+!tsconfig.sw.json
 !src/
 !public/
 !worker/
+!sw/
+!vite-plugins/
 !nginx/
