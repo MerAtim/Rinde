@@ -43,7 +43,7 @@ Opción C.
 * `ci/playwright/Dockerfile` tiene solo la línea `FROM` con la imagen fijada por versión y digest. No va bajo `.github/`: ver la corrección al final.
 * El job `imagen-playwright` la lee y la valida contra un patrón estricto (registro de Microsoft, versión, `-noble` y digest de 64 caracteres) antes de pasarla a `container.image` y a `docker run`. El valor sale de un archivo del repositorio y termina en la configuración del contenedor: se valida como cualquier entrada.
 * El grupo `frontend` de Dependabot reúne la entrada de npm de `/frontend` y la de docker de `/ci/playwright`. El horario y el mensaje de commit pasan al grupo, como exige Dependabot. Siguen afuera los saltos mayores de npm.
-* El job de frontend corre con `bash` por omisión, y el paso de comparación corta de verdad si las versiones menores difieren (ver la corrección al final).
+* El job de frontend corre con `bash` por omisión, y el paso de comparación corta de verdad si las versiones difieren (ver las correcciones al final).
 * Se borra el paso que comparaba las dos copias de la imagen en `ci.yml`: ya hay una sola.
 
 ## Consecuencias
@@ -65,7 +65,21 @@ La primera corrida de Dependabot con esta configuración mostró tres cosas:
 
 * **Reconoce las etiquetas de Playwright** (`v1.65.2-noble` a `v1.66.1-noble`) y arma el cambio. Ese riesgo no se dio.
 * **GitHub rechazó el PR** con un 400, "The request contains invalid or unauthorized changes". El Dockerfile estaba en `.github/playwright/`. Varios reportes en dependabot-core describen el mismo rechazo para todo ecosistema que no sea el de acciones cuando el archivo está bajo `.github/`. La documentación de GitHub no lo menciona. Se movió a `ci/playwright/`.
-* **La biblioteca y la imagen pueden llegar con parches distintos.** En la misma corrida, npm propuso `@playwright/test` 1.66.0, porque la 1.66.1 todavía estaba en el período de espera de npm. En cambio, docker propuso la imagen 1.66.1: el registro de Microsoft no publica fechas y la espera no se aplica. La comparación pasa a ser por versión menor. Playwright cambia de navegador en las versiones menores. Si un parche lo cambiara, las pruebas de navegador fallan con "Executable doesn't exist": se pierde el mensaje claro, no la protección.
+* **La biblioteca y la imagen pueden llegar con parches distintos.** En la misma corrida, npm propuso `@playwright/test` 1.66.0, porque la 1.66.1 todavía estaba en el período de espera de npm. En cambio, docker propuso la imagen 1.66.1: el registro de Microsoft no publica fechas y la espera no se aplica. La comparación pasa a ser por versión menor (revertido en la segunda corrección). Playwright cambia de navegador en las versiones menores. Si un parche lo cambiara, las pruebas de navegador fallan con "Executable doesn't exist": se pierde el mensaje claro, no la protección.
+
+## Segunda corrección: la misma versión exacta, sin espera para Playwright (2026-12-19)
+
+La comparación por versión menor resultó un error. El primer PR del grupo trajo la imagen 1.66.1 y `@playwright/test` 1.66.0, pasó la comparación y falló en las pruebas de navegador: "Executable doesn't exist at /ms-playwright/chromium_headless_shell-1259". La 1.66.1 ya trae otro navegador. La protección funcionó como se esperaba, pero el supuesto de que los parches no cambian el navegador era falso.
+
+La causa es la espera de Dependabot: desde julio de 2026, una versión nueva de npm se propone recién a los 3 días de publicada. La imagen no tiene esa espera, porque el registro de Microsoft no publica fechas. Cada vez que Playwright saca una versión, la imagen llega antes que la biblioteca.
+
+Decisión:
+
+* **`@playwright/test` queda fuera de la espera.** La espera protege de una versión maliciosa que se descubre en los primeros días. Acá protege poco: la imagen de esa misma versión, con el navegador que ejecuta las pruebas, ya entra sin esperar. Playwright solo corre en la CI, en trabajos sin secretos, y lo publica Microsoft.
+* **La espera de 3 días queda escrita** en la entrada de npm, aunque es la de GitHub por omisión: así se ve qué protección hay y qué queda afuera.
+* **La comparación vuelve a ser exacta.**
+
+Alternativa descartada: dejar la espera y arreglar a mano los PR en los que no coincidan las versiones. Es el paso manual que este ADR quería sacar.
 
 ## Supuestos y datos faltantes
 
@@ -75,6 +89,7 @@ La primera corrida de Dependabot con esta configuración mostró tres cosas:
 ## Referencias
 
 * GitHub, actualizaciones multiecosistema de Dependabot: https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configuring-multi-ecosystem-updates
+* GitHub, espera por omisión de Dependabot: https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/
 * dependabot-core, un reporte del rechazo bajo `.github/`: https://github.com/dependabot/dependabot-core/issues/17252
 * GitHub, contextos disponibles en `jobs.<job_id>.container`: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability
 * [ADR-0019](0019-navegador-de-ci-en-contenedor.md), [ADR-0015](0015-auto-merge-de-dependabot.md).
