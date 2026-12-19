@@ -149,7 +149,7 @@ jobs:
       - name: Vulnerabilidades en dependencias
         run: bash ../scripts/check-dependencies.sh backend
 
-  # La imagen de Playwright se declara una sola vez, en .github/playwright/Dockerfile,
+  # La imagen de Playwright se declara una sola vez, en ci/playwright/Dockerfile,
   # porque ese es el formato que Dependabot actualiza (ADR-0041). Este job la lee
   # para los dos que la usan. El valor sale de un archivo del repositorio y va a
   # `container.image` y a `docker run`: se valida contra un patrón estricto.
@@ -165,16 +165,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/playwright
+          sparse-checkout: ci/playwright
           sparse-checkout-cone-mode: false
 
       - name: Leer y validar la imagen
         id: leer
         run: |
-          imagen="$(sed -n 's/^FROM //p' .github/playwright/Dockerfile)"
+          imagen="$(sed -n 's/^FROM //p' ci/playwright/Dockerfile)"
           patron='^mcr\.microsoft\.com/playwright:v([0-9]+\.[0-9]+\.[0-9]+)-noble@sha256:[0-9a-f]{64}$'
           if [[ ! "$imagen" =~ $patron ]]; then
-            echo "::error::La línea FROM de .github/playwright/Dockerfile no es una imagen de Playwright fijada por versión y digest: ${imagen}"
+            echo "::error::La línea FROM de ci/playwright/Dockerfile no es una imagen de Playwright fijada por versión y digest: ${imagen}"
             exit 1
           fi
           echo "imagen=${imagen}" >> "$GITHUB_OUTPUT"
@@ -243,7 +243,7 @@ jobs:
         run: |
           instalada="$(node -p "require('@playwright/test/package.json').version")"
           if [[ "$instalada" != "$PLAYWRIGHT_IMAGE_VERSION" ]]; then
-            echo "::error::@playwright/test es ${instalada} y la imagen es ${PLAYWRIGHT_IMAGE_VERSION}. Actualizá la imagen y su digest en .github/playwright/Dockerfile."
+            echo "::error::@playwright/test es ${instalada} y la imagen es ${PLAYWRIGHT_IMAGE_VERSION}. Actualizá la imagen y su digest en ci/playwright/Dockerfile."
             exit 1
           fi
 
