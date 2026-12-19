@@ -48,7 +48,7 @@ Hechos verificados el 2026-12-18:
 Opción C, elegida con la persona a cargo.
 
 * **Qué corre:** `python -m rinde.monitoring`, un módulo del backend que no forma parte de la API ni importa su código. Lee el formato del registro, no el código que lo escribe. Un contrato de import-linter lo garantiza y un test verifica que cada evento vigilado exista en el catálogo de la API.
-* **Cuándo:** cada hora, en el minuto 17. Revisa la última hora completa, así que una corrida demorada unos minutos mira la misma ventana, sin huecos ni repetidos.
+* **Cuándo:** cada hora, en el minuto 17. Revisa, hora por hora, todas las horas completas desde la última corrida que leyó bien, hasta 48 horas para atrás (ver la corrección al final).
 * **Qué vigila, por hora:**
 
   | Evento | Umbral | Qué sugiere |
@@ -78,7 +78,7 @@ Opción C, elegida con la persona a cargo.
   * No hay terceros nuevos ni datos personales fuera de Render.
   * Comprometer la API no apaga el vigilante.
 * Negativas y costos aceptados:
-  * **Hasta una hora de demora**, más lo que GitHub demore la corrida. Si GitHub saltea una corrida, esa hora queda sin revisar.
+  * **Hasta una hora de demora**, más lo que GitHub demore la corrida, que pueden ser horas. Ninguna hora queda sin revisar salvo que pasen más de 48 horas sin una corrida buena, y en ese caso la corrida lo advierte.
   * **La clave de Render vive en GitHub.** Es de solo lectura, pero lee los logs, que tienen direcciones IP. Si se filtra, se revoca en Render, que la anula al instante.
   * **Los conteos son públicos.** Un atacante puede ver que su ataque se detectó. Se acepta: no le dice nada que le sirva para seguir.
   * **Los umbrales son fijos y a ojo.** No hay línea de base histórica; se ajustan con el uso.
@@ -88,6 +88,23 @@ Opción C, elegida con la persona a cargo.
   * **El vigilante mira el servicio equivocado** (un identificador mal copiado devolvería cero líneas, que se leen como una hora tranquila): antes de leer, cada corrida confirma con `GET /v1/services/{id}` que el servicio existe y es del espacio de trabajo configurado, y la salida dice cuántas líneas leyó. No se alerta por una hora sin líneas porque en el plan Hobby la API se duerme si nadie la usa, y eso es normal.
   * **Un dato personal termina en el issue:** el informe se arma solo con conteos y un test verifica que no aparezcan direcciones ni identificadores.
   * **Un evento cambia de nombre en la API:** un test compara cada regla con el catálogo.
+
+## Corrección: ponerse al día después de una demora (2026-12-19)
+
+El diseño suponía que GitHub corre el workflow programado a horario o, como mucho, saltea una corrida suelta. En el primer día pasó otra cosa: de seis corridas horarias corrió una, y el respaldo diario, programado para las 07:43, viene corriendo entre las 14 y las 18. La documentación de GitHub avisa que las corridas programadas se pueden demorar o descartar con carga alta. Con "revisar la hora anterior", cada corrida perdida era una hora sin mirar.
+
+Además, la primera falla real (un issue "no se pudo leer el registro" a las 00:28) no decía el motivo, y la siguiente corrida que leyó bien lo cerró sin que se supiera qué pasó.
+
+Cambios:
+
+* **Cada corrida revisa desde la última corrida buena.** El workflow busca, con permiso de solo lectura sobre Actions, cuándo empezó la última corrida que terminó en verde (leyó el registro, con alerta o sin ella). El código revisa cada hora completa desde esa, por separado: los umbrales siguen siendo por hora, no se suman horas. Si esa corrida empezó justo antes del cambio de hora, se revisa una hora dos veces: se prefiere repetir a saltear.
+* **Hasta 48 horas para atrás.** Render guarda 7 días, pero dos días sin ninguna corrida buena ya es un problema que se tiene que ver. Lo que quede afuera se advierte en la corrida.
+* **Si una hora no se puede leer, la corrida entera cuenta como fallida**, así la próxima vuelve a revisar todas.
+* **El issue detalla hasta 10 horas con alerta** y nombra el resto: GitHub corta el cuerpo de un issue a los 65536 caracteres.
+* **La falla dice el motivo** (sin respuesta, error de red, el código HTTP, respuesta inválida), sin la dirección, que lleva los identificadores de Render.
+* **Se insiste más antes de dar por caída a Render:** tres intentos con espera de 2 y 4 segundos. Nadie espera esta respuesta, a diferencia de las cotizaciones.
+
+Alternativa descartada: disparar el workflow desde el Cron Trigger del Worker de Cloudflare, que sí es puntual (ADR-0036). Pondría en Cloudflare un token con permiso para disparar workflows. Ponerse al día resuelve lo mismo sin un secreto nuevo.
 
 ## Supuestos y datos faltantes
 
