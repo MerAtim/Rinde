@@ -239,10 +239,13 @@ jobs:
 
       # Si @playwright/test se actualiza y la imagen no, el navegador de la
       # imagen no es el que espera: se corta acá, con el motivo a la vista.
+      # Se compara la versión menor (1.66 de 1.66.1): Dependabot puede elegir
+      # parches distintos para la biblioteca y la imagen (ADR-0041). Si un
+      # parche cambiara el navegador, las pruebas de navegador fallan igual.
       - name: Comprobar que la imagen es la del Playwright instalado
         run: |
           instalada="$(node -p "require('@playwright/test/package.json').version")"
-          if [[ "$instalada" != "$PLAYWRIGHT_IMAGE_VERSION" ]]; then
+          if [[ "${instalada%.*}" != "${PLAYWRIGHT_IMAGE_VERSION%.*}" ]]; then
             echo "::error::@playwright/test es ${instalada} y la imagen es ${PLAYWRIGHT_IMAGE_VERSION}. Actualizá la imagen y su digest en ci/playwright/Dockerfile."
             exit 1
           fi
