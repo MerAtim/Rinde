@@ -31,6 +31,7 @@ flowchart LR
     artefactos[("Respaldos cifrados<br/>90 días")]
   end
   fuentes["Fuentes públicas<br/>dólar, Bitcoin, IPC, Pwned Passwords"]
+  trazas["Grafana Cloud<br/>trazas"]
 
   persona -- "HTTPS, cookie de sesión" --> worker
   atacante -. "directo al origen" .-> api
@@ -38,6 +39,7 @@ flowchart LR
   api --> pdf
   api -- "TLS" --> base
   api -- "HTTPS con timeout" --> fuentes
+  api -- "OTLP por HTTPS, lista blanca" --> trazas
   ci -- "migraciones y despliegue" --> api
   ci -- "pg_dump cifrado" --> artefactos
   ci -- "lee para respaldar" --> base
@@ -52,7 +54,7 @@ Límites de confianza: entre internet y Cloudflare, entre Cloudflare y Render (e
 | Datos financieros de cada persona | Son privados; una fuga o un cambio ajeno es el peor resultado posible |
 | Credenciales: contraseña, código de recuperación, token de sesión, secreto de la verificación en dos pasos | Dan acceso a todo lo anterior |
 | Integridad de los montos y del historial | Un monto alterado sin rastro rompe la confianza en la app |
-| Secretos de despliegue: URL de la base, secreto de origen, clave de la verificación en dos pasos, tokens de Cloudflare y Render, clave de la GitHub App | Dan control de producción |
+| Secretos de despliegue: URL de la base, secreto de origen, clave de la verificación en dos pasos, tokens de Cloudflare, Render y Grafana Cloud, clave de la GitHub App | Dan control de producción |
 | Clave privada de los respaldos | Abre cualquier respaldo; se guarda fuera del repositorio y fuera de GitHub |
 | Disponibilidad | Importa, pero menos que lo anterior: Rinde no mueve dinero |
 
@@ -130,6 +132,15 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | --- | --- | --- | --- |
 | T | Una fuente responde datos falsos o malformados | La respuesta se valida como entrada no confiable; varias fuentes en cadena | `rates/infrastructure/sources.py`, [ADR-0016](adr/0016-fuentes-de-cotizaciones.md) |
 | D | Una fuente no responde y cuelga la API | Timeout, reintento con espera exponencial y la siguiente fuente de la cadena | `shared/infrastructure/http.py`, `rates/application/providers.py` |
+
+### Terceros: trazas
+
+| | Amenaza | Control | Evidencia |
+| --- | --- | --- | --- |
+| I | Una traza lleva datos personales o financieros al servicio de observabilidad | Lista blanca de atributos: sin consulta de la URL, IP, navegador, URL de llamadas externas, mensaje de excepciones ni valores SQL; apagado si no hay destino | `shared/infrastructure/telemetry.py`, `tests/unit/shared/test_telemetry.py`, `tests/integration/test_telemetry.py`, [ADR-0042](adr/0042-trazas-con-opentelemetry.md) |
+| I | El token de Grafana se filtra | Solo escribe trazas; está en `OTEL_EXPORTER_OTLP_HEADERS` en Render, la configuración rechaza credenciales en la URL y se revoca al instante | `config.py`, [docs/trazas.md](trazas.md) |
+| T | Alguien manda un `traceparent` para colgar pedidos de su propia traza o forzar el muestreo | La API no lee ni propaga contexto de traza | `test_incoming_trace_context_is_ignored` |
+| D | El servicio de trazas no responde y frena la API | Exportación por lotes en otro hilo, con tiempo límite; si falla, las trazas se pierden y la API sigue | [ADR-0042](adr/0042-trazas-con-opentelemetry.md) |
 
 ### Base de datos
 

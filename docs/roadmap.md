@@ -115,4 +115,6 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   sube las dos en el mismo PR (ADR-0041)
 * Llaves de acceso (WebAuthn) como otro segundo factor, resistente al phishing, cuando
   haya dominio propio: cada llave queda atada al dominio (ADR-0038)
-* OpenTelemetry · notificaciones por email
+* [x] Trazas con OpenTelemetry de la API, la base y las fuentes externas, exportadas por
+  OTLP con una lista blanca de atributos: no sale ningún dato personal (ADR-0042)
+* Notificaciones por email
