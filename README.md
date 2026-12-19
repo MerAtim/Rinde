@@ -311,6 +311,6 @@ usa una GitHub App, cuyo client ID y clave privada viven como secretos de
 Dependabot (`AUTOMERGE_APP_CLIENT_ID` y `AUTOMERGE_APP_PRIVATE_KEY`).
 
 Las actualizaciones del frontend llegan en un solo PR semanal, junto con la imagen
-de Playwright de la CI, que está en `.github/playwright/Dockerfile`. Así la imagen y
+de Playwright de la CI, que está en `ci/playwright/Dockerfile`. Así la imagen y
 `@playwright/test` suben siempre juntas
 ([ADR-0041](docs/adr/0041-imagen-de-playwright-con-dependabot.md)).

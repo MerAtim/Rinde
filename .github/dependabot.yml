@@ -91,9 +91,11 @@ updates:
 
   # La imagen de Playwright de la CI, declarada en un Dockerfile que no se
   # construye: es el formato en el que Dependabot sube la versión y el digest.
-  # Va en el mismo PR que @playwright/test.
+  # Va en el mismo PR que @playwright/test. No vive bajo .github/: GitHub
+  # rechaza los PR de Dependabot que cambian archivos ahí, salvo los de
+  # acciones (ADR-0041).
   - package-ecosystem: docker
-    directory: /.github/playwright
+    directory: /ci/playwright
     multi-ecosystem-group: frontend
     patterns:
       - "*"
