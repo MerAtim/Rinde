@@ -56,6 +56,15 @@ updates:
     multi-ecosystem-group: frontend
     patterns:
       - "*"
+    # La espera de 3 días es la de GitHub por omisión; se escribe para que esté
+    # a la vista. @playwright/test queda afuera: la imagen de la misma versión
+    # entra sin espera (el registro de Microsoft no publica fechas), y las dos
+    # tienen que coincidir exactas porque un parche puede cambiar el navegador
+    # (ADR-0041). Solo corre en la CI, sin secretos.
+    cooldown:
+      default-days: 3
+      exclude:
+        - "@playwright/test"
     ignore:
       # Las versiones mayores no se proponen solas: un salto mayor puede cambiar
       # el comportamiento en runtime y la CI en verde no alcanza para darlo por
