@@ -29,18 +29,32 @@ PAGE_SIZE = 100
 MAX_PAGES = 50
 """Hasta 5000 líneas por hora. Más que eso ya es una anomalía y se avisa igual."""
 TIMEOUT_SECONDS = 15.0
+ATTEMPTS = 3
+"""Corre una vez por hora y nadie espera la respuesta: se insiste más que en la API."""
+BACKOFF_SECONDS = 2.0
 # Una página trae 100 líneas cortas: unos 50 KB. El tope deja margen.
 MAX_RESPONSE_BYTES = 1024 * 1024
 
 
 class RenderLogSource:
-    def __init__(self, client: httpx.AsyncClient, *, owner_id: str, service_id: str) -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        *,
+        owner_id: str,
+        service_id: str,
+        backoff_seconds: float = BACKOFF_SECONDS,
+    ) -> None:
         self._client = client
         self._owner_id = owner_id
         self._service_id = service_id
+        self._backoff_seconds = backoff_seconds
+        self._service_checked = False
 
     async def security_lines(self, start: datetime, end: datetime) -> LogBatch:
-        await self._check_service()
+        if not self._service_checked:
+            await self._check_service()
+            self._service_checked = True
         messages: list[str] = []
         page_start, page_end = start, end
         for _ in range(MAX_PAGES):
@@ -77,9 +91,13 @@ class RenderLogSource:
                 url,
                 timeout_seconds=TIMEOUT_SECONDS,
                 max_bytes=MAX_RESPONSE_BYTES,
+                attempts=ATTEMPTS,
+                backoff_seconds=self._backoff_seconds,
             )
         except SourceUnavailableError as error:
-            raise LogSourceUnavailableError from error
+            # Solo el motivo: la dirección lleva los identificadores de Render,
+            # y la salida del workflow es pública.
+            raise LogSourceUnavailableError(f"Render {error.reason}") from error
 
 
 @dataclass(frozen=True, slots=True)
