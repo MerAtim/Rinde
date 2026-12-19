@@ -31,7 +31,7 @@ Ante un PR que sube `@playwright/test`, buscar el digest de la imagen nueva en e
 
 ### Opción C: la imagen en un Dockerfile y un grupo de Dependabot que abarca npm y docker (elegida)
 
-La imagen se declara una sola vez, en la línea `FROM` de `.github/playwright/Dockerfile`, que nunca se construye. Dependabot ya actualiza versión y digest en los Dockerfile del backend y del frontend. Un `multi-ecosystem-groups` junta en un solo PR las actualizaciones de npm del frontend y las de ese Dockerfile.
+La imagen se declara una sola vez, en la línea `FROM` de `ci/playwright/Dockerfile`, que nunca se construye. Dependabot ya actualiza versión y digest en los Dockerfile del backend y del frontend. Un `multi-ecosystem-groups` junta en un solo PR las actualizaciones de npm del frontend y las de ese Dockerfile.
 
 * Pros: configuración documentada de Dependabot, sin código ni permisos nuevos. La imagen queda escrita una sola vez.
 * Contras: la CI necesita un job más, de unos segundos, que lea la línea `FROM` y se la pase a los otros dos. Microsoft puede publicar la imagen unos días después que la biblioteca, y esa semana el PR solo sube la biblioteca.
@@ -40,10 +40,10 @@ La imagen se declara una sola vez, en la línea `FROM` de `.github/playwright/Do
 
 Opción C.
 
-* `.github/playwright/Dockerfile` tiene solo la línea `FROM` con la imagen fijada por versión y digest.
+* `ci/playwright/Dockerfile` tiene solo la línea `FROM` con la imagen fijada por versión y digest. No va bajo `.github/`: ver la corrección al final.
 * El job `imagen-playwright` la lee y la valida contra un patrón estricto (registro de Microsoft, versión, `-noble` y digest de 64 caracteres) antes de pasarla a `container.image` y a `docker run`. El valor sale de un archivo del repositorio y termina en la configuración del contenedor: se valida como cualquier entrada.
-* El grupo `frontend` de Dependabot reúne la entrada de npm de `/frontend` y la de docker de `/.github/playwright`. El horario y el mensaje de commit pasan al grupo, como exige Dependabot. Siguen afuera los saltos mayores de npm.
-* El job de frontend corre con `bash` por omisión, y el paso de comparación corta de verdad si las versiones difieren.
+* El grupo `frontend` de Dependabot reúne la entrada de npm de `/frontend` y la de docker de `/ci/playwright`. El horario y el mensaje de commit pasan al grupo, como exige Dependabot. Siguen afuera los saltos mayores de npm.
+* El job de frontend corre con `bash` por omisión, y el paso de comparación corta de verdad si las versiones menores difieren (ver la corrección al final).
 * Se borra el paso que comparaba las dos copias de la imagen en `ci.yml`: ya hay una sola.
 
 ## Consecuencias
@@ -59,6 +59,14 @@ Opción C.
   * **Dependabot no reconoce el formato de las etiquetas de Playwright** (`v1.65.2-noble`). Se vería como un PR de npm sin la imagen, y el chequeo corta. Si pasa, se vuelve a la opción A con el chequeo arreglado.
   * **El auto-merge no reconoce un PR de varios ecosistemas.** `dependabot/fetch-metadata` puede no informar el tipo de actualización, y entonces el auto-merge no se activa. El error es seguro: el PR queda para revisar a mano.
 
+## Corrección después de la primera corrida (2026-12-19)
+
+La primera corrida de Dependabot con esta configuración mostró tres cosas:
+
+* **Reconoce las etiquetas de Playwright** (`v1.65.2-noble` a `v1.66.1-noble`) y arma el cambio. Ese riesgo no se dio.
+* **GitHub rechazó el PR** con un 400, "The request contains invalid or unauthorized changes". El Dockerfile estaba en `.github/playwright/`. Varios reportes en dependabot-core describen el mismo rechazo para todo ecosistema que no sea el de acciones cuando el archivo está bajo `.github/`. La documentación de GitHub no lo menciona. Se movió a `ci/playwright/`.
+* **La biblioteca y la imagen pueden llegar con parches distintos.** En la misma corrida, npm propuso `@playwright/test` 1.66.0, porque la 1.66.1 todavía estaba en el período de espera de npm. En cambio, docker propuso la imagen 1.66.1: el registro de Microsoft no publica fechas y la espera no se aplica. La comparación pasa a ser por versión menor. Playwright cambia de navegador en las versiones menores. Si un parche lo cambiara, las pruebas de navegador fallan con "Executable doesn't exist": se pierde el mensaje claro, no la protección.
+
 ## Supuestos y datos faltantes
 
 * La documentación de Dependabot no dice si una entrada de un grupo multiecosistema admite `ignore`. El esquema oficial de `dependabot.yml` lo permite, y el archivo se valida contra él.
@@ -67,5 +75,6 @@ Opción C.
 ## Referencias
 
 * GitHub, actualizaciones multiecosistema de Dependabot: https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configuring-multi-ecosystem-updates
+* dependabot-core, un reporte del rechazo bajo `.github/`: https://github.com/dependabot/dependabot-core/issues/17252
 * GitHub, contextos disponibles en `jobs.<job_id>.container`: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability
 * [ADR-0019](0019-navegador-de-ci-en-contenedor.md), [ADR-0015](0015-auto-merge-de-dependabot.md).
