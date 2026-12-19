@@ -1,4 +1,17 @@
 version: 2
+
+# Un PR que abarca dos ecosistemas. @playwright/test (npm) y la imagen de
+# Playwright de la CI (docker) tienen que subir juntos: con versiones distintas,
+# el navegador de la imagen no es el que espera la biblioteca y la CI corta.
+# En PR separados ninguno de los dos pasaría solo (ADR-0041).
+multi-ecosystem-groups:
+  frontend:
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+
 updates:
   # Acciones de GitHub fijadas por SHA: Dependabot propone la actualización
   # con el SHA nuevo y el comentario de versión. `/` solo cubre los workflows:
@@ -36,18 +49,13 @@ updates:
         update-types:
           - version-update:semver-major
 
+  # Todo el frontend va en el PR del grupo, como antes iba en el grupo `frontend`
+  # de npm. El horario y el mensaje de commit se definen en el grupo.
   - package-ecosystem: npm
     directory: /frontend
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
-      include: scope
-    groups:
-      frontend:
-        update-types:
-          - minor
-          - patch
+    multi-ecosystem-group: frontend
+    patterns:
+      - "*"
     ignore:
       # Las versiones mayores no se proponen solas: un salto mayor puede cambiar
       # el comportamiento en runtime y la CI en verde no alcanza para darlo por
@@ -80,6 +88,17 @@ updates:
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
+
+  # La imagen de Playwright de la CI, declarada en un Dockerfile que no se
+  # construye: es el formato en el que Dependabot sube la versión y el digest.
+  # Va en el mismo PR que @playwright/test. No vive bajo .github/: GitHub
+  # rechaza los PR de Dependabot que cambian archivos ahí, salvo los de
+  # acciones (ADR-0041).
+  - package-ecosystem: docker
+    directory: /ci/playwright
+    multi-ecosystem-group: frontend
+    patterns:
+      - "*"
 
   - package-ecosystem: docker-compose
     directory: /
