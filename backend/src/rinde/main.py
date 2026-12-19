@@ -119,6 +119,7 @@ from rinde.shared.domain.errors import DomainError
 from rinde.shared.infrastructure.clock import SystemClock
 from rinde.shared.infrastructure.events import InProcessEventBus
 from rinde.shared.infrastructure.security_log import configure_security_log
+from rinde.shared.infrastructure.telemetry import Tracing, otlp_tracing
 from rinde.transactions.api.errors import transactions_error_handler
 from rinde.transactions.api.installments import router as installments_router
 from rinde.transactions.api.recurring import router as recurring_router
@@ -158,6 +159,7 @@ def create_app(  # noqa: PLR0913, PLR0915
     inflation_factory: InflationUnitFactory | None = None,
     dashboard_clock: Clock | None = None,
     event_bus: InProcessEventBus | None = None,
+    tracing: Tracing | None = None,
 ) -> FastAPI:
     """Crea la aplicación.
 
@@ -165,6 +167,11 @@ def create_app(  # noqa: PLR0913, PLR0915
     """
     config = settings or get_settings()
     configure_security_log()
+    # Trazas solo si hay destino configurado (ADR-0042); los tests pasan uno en memoria.
+    if tracing is None and config.otlp_endpoint is not None:
+        tracing = otlp_tracing(
+            config.otlp_endpoint, version=config.version, environment=config.environment
+        )
     engine: AsyncEngine | None = None
     http_client: httpx.AsyncClient | None = None
 
@@ -172,12 +179,16 @@ def create_app(  # noqa: PLR0913, PLR0915
         nonlocal http_client
         if http_client is None:
             http_client = httpx.AsyncClient(headers={"User-Agent": f"rinde-api/{version('rinde')}"})
+            if tracing is not None:
+                tracing.instrument_client(http_client)
         return http_client
 
     def shared_engine() -> AsyncEngine:
         nonlocal engine
         if engine is None:
             engine = create_async_engine(config.database_url.get_secret_value(), pool_pre_ping=True)
+            if tracing is not None:
+                tracing.instrument_engine(engine)
         return engine
 
     # Uno por aplicación: los módulos publican en él y acá se suscriben los
@@ -274,6 +285,8 @@ def create_app(  # noqa: PLR0913, PLR0915
             await http_client.aclose()
         if engine is not None:
             await engine.dispose()
+        if tracing is not None:
+            tracing.shutdown()
 
     # En producción no se publica la documentación interactiva: menos superficie de ataque.
     docs_enabled = not config.is_production
@@ -305,6 +318,8 @@ def create_app(  # noqa: PLR0913, PLR0915
         max_age_seconds=config.session_ttl_days * SECONDS_PER_DAY,
     )
     _register_modules(app)
+    if tracing is not None:
+        tracing.instrument_app(app)
     return app
 
 

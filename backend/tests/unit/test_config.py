@@ -121,3 +121,42 @@ def test_two_factor_key_never_appears_in_repr() -> None:
     )
 
     assert TWO_FACTOR_KEY not in repr(settings)
+
+
+def test_otlp_endpoint_reads_the_standard_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0042: la misma variable que lee el exportador, sin el prefijo RINDE_."""
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_ENDPOINT", raising=False)
+    assert Settings(database_url=SecretStr(SECRET_URL)).otlp_endpoint is None
+
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otlp.example.com/otlp")
+
+    settings = Settings(database_url=SecretStr(SECRET_URL))
+    assert settings.otlp_endpoint == "https://otlp.example.com/otlp"
+
+
+def test_otlp_endpoint_rejects_credentials_in_the_url() -> None:
+    with pytest.raises(ValidationError, match="OTEL_EXPORTER_OTLP_HEADERS"):
+        Settings(
+            database_url=SecretStr(SECRET_URL),
+            otlp_endpoint="https://123:token@otlp.example.com/otlp",
+        )
+
+
+def test_production_requires_https_otlp_endpoint() -> None:
+    production = {
+        "database_url": SecretStr(SECRET_URL),
+        "environment": "production",
+        "origin_secret": SecretStr(ORIGIN_SECRET),
+        "two_factor_key": SecretStr(TWO_FACTOR_KEY),
+    }
+    with pytest.raises(ValidationError, match="https"):
+        Settings(**production, otlp_endpoint="http://otlp.example.com/otlp")  # type: ignore[arg-type]
+
+    settings = Settings(**production, otlp_endpoint="https://otlp.example.com/otlp")  # type: ignore[arg-type]
+    assert settings.otlp_endpoint == "https://otlp.example.com/otlp"
+
+
+def test_development_accepts_a_local_otlp_collector() -> None:
+    settings = Settings(database_url=SecretStr(SECRET_URL), otlp_endpoint="http://localhost:4318")
+
+    assert settings.otlp_endpoint == "http://localhost:4318"

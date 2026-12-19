@@ -4,6 +4,7 @@ import base64
 import re
 from functools import lru_cache
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,7 +19,10 @@ _TWO_FACTOR_KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}=?")
 class Settings(BaseSettings):
     """Parámetros de ejecución. Los secretos son SecretStr: nunca aparecen en logs ni en repr."""
 
-    model_config = SettingsConfigDict(env_prefix="RINDE_", env_file=".env", extra="ignore")
+    # Por nombre además de por alias: los tests arman la configuración en código.
+    model_config = SettingsConfigDict(
+        env_prefix="RINDE_", env_file=".env", extra="ignore", validate_by_name=True
+    )
 
     environment: Literal["development", "test", "production"] = "development"
     database_url: SecretStr
@@ -44,6 +48,11 @@ class Settings(BaseSettings):
     # pasos (ADR-0038): 32 bytes en Base64 URL. Obligatoria en producción;
     # sin ella, fuera de producción, la verificación en dos pasos no está.
     two_factor_key: SecretStr | None = None
+    # Destino OTLP de las trazas (ADR-0042). Es la variable estándar de
+    # OpenTelemetry, sin el prefijo RINDE_: el exportador la lee por su cuenta,
+    # junto con OTEL_EXPORTER_OTLP_HEADERS, que lleva el token. Sin ella no se
+    # arma nada: las trazas están apagadas por omisión.
+    otlp_endpoint: str | None = Field(default=None, validation_alias="OTEL_EXPORTER_OTLP_ENDPOINT")
 
     @field_validator("database_url")
     @classmethod
@@ -69,6 +78,31 @@ class Settings(BaseSettings):
         if value is not None:
             _decode_key(value)
         return value
+
+    @field_validator("otlp_endpoint")
+    @classmethod
+    def _require_clean_otlp_endpoint(cls, value: str | None) -> str | None:
+        # El token va en OTEL_EXPORTER_OTLP_HEADERS, que no se imprime. Si
+        # viajara en la URL, aparecería en cualquier error que la cite.
+        if value is not None and _has_credentials(value):
+            msg = (
+                "OTEL_EXPORTER_OTLP_ENDPOINT no lleva credenciales: "
+                "van en OTEL_EXPORTER_OTLP_HEADERS"
+            )
+            raise ValueError(msg)
+        return value
+
+    @model_validator(mode="after")
+    def _require_https_otlp_in_production(self) -> Self:
+        # Las trazas salen a un tercero: en producción, solo cifradas.
+        if (
+            self.is_production
+            and self.otlp_endpoint is not None
+            and urlsplit(self.otlp_endpoint).scheme != "https"
+        ):
+            msg = "En producción OTEL_EXPORTER_OTLP_ENDPOINT tiene que ser https (ADR-0042)"
+            raise ValueError(msg)
+        return self
 
     @model_validator(mode="after")
     def _require_origin_secret_in_production(self) -> Self:
@@ -141,6 +175,11 @@ def _decode_key(value: SecretStr) -> bytes:
         )
         raise ValueError(msg)
     return base64.urlsafe_b64decode(encoded.rstrip("=") + "=")
+
+
+def _has_credentials(url: str) -> bool:
+    parts = urlsplit(url)
+    return parts.username is not None or parts.password is not None
 
 
 def _split(value: SecretStr) -> tuple[str, ...]:

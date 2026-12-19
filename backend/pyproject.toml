@@ -22,6 +22,13 @@ dependencies = [
     "uvicorn>=0.52.4",
     "httptools>=0.9.0",
     "uvloop>=0.23.0; sys_platform != 'win32' and sys_platform != 'cygwin' and platform_python_implementation != 'PyPy'",
+    # Trazas con OpenTelemetry (ADR-0042). El SDK y el exportador son estables;
+    # la instrumentación oficial sigue en beta (0.x).
+    "opentelemetry-sdk>=1.46.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
+    "opentelemetry-instrumentation-fastapi>=0.67b2",
+    "opentelemetry-instrumentation-sqlalchemy>=0.67b2",
+    "opentelemetry-instrumentation-httpx>=0.67b2",
 ]
 
 [build-system]
@@ -164,7 +171,9 @@ source_modules = [
     "rinde.monitoring.application",
     "rinde.shared.domain",
 ]
-forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "pydantic", "httpx", "argon2"]
+forbidden_modules = [
+    "fastapi", "starlette", "sqlalchemy", "psycopg", "pydantic", "httpx", "argon2", "opentelemetry",
+]
 
 [[tool.importlinter.contracts]]
 name = "El kernel compartido no depende de ningún módulo: todos dependen de él"
