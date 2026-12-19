@@ -1,8 +1,8 @@
 name: Alertas de seguridad
 
-# Cada hora lee en Render los eventos de seguridad de la hora anterior y, si
-# alguno pasa su umbral, lo avisa en un issue (ADR-0040, cierra el hueco de
-# ADR-0035). GitHub manda el aviso por mail y en la app a quien sigue el repo.
+# Cada hora lee en Render los eventos de seguridad de las horas que faltan
+# revisar y, si alguno pasa su umbral, lo avisa en un issue (ADR-0040, cierra
+# el hueco de ADR-0035). GitHub manda el aviso por mail y en la app a quien sigue el repo.
 #
 # El repositorio es público: el issue lleva solo conteos, nunca direcciones
 # IP ni cuentas. El detalle se busca en el registro de Render. Guía de qué
@@ -17,8 +17,9 @@ name: Alertas de seguridad
 on:
   schedule:
     # Minuto 17 de cada hora. Minuto no redondo: en punto, GitHub demora o
-    # descarta corridas programadas por la carga. La ventana es la última hora
-    # completa, así que una corrida demorada revisa la misma hora.
+    # descarta corridas programadas por la carga. Aun así las demora, a veces
+    # por horas: cada corrida revisa todas las horas completas desde la última
+    # corrida buena, así que una demora no deja horas sin mirar.
     - cron: "17 * * * *"
   workflow_dispatch:
 
@@ -31,9 +32,14 @@ concurrency:
 
 jobs:
   revisar:
-    name: Revisar la hora anterior
+    name: Revisar las horas pendientes
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    # Leer las corridas anteriores, para saber desde cuándo revisar. Nada de
+    # escritura: este trabajo tiene la clave de Render.
+    permissions:
+      contents: read
+      actions: read
     # El entorno solo admite main: desde otra rama no se llega a la clave.
     environment: produccion
     outputs:
@@ -57,6 +63,20 @@ jobs:
       - name: Instalar dependencias
         run: uv sync --locked --no-dev
 
+      # Una corrida buena es una que leyó el registro: termina en verde con
+      # alerta o sin ella, y en rojo si no pudo leer. Se toma cuándo empezó la
+      # última, y el código revisa desde esa hora. Sin ninguna, la hora anterior.
+      - name: Buscar la última revisión buena
+        id: ultima
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          desde="$(gh run list --workflow alertas-de-seguridad.yml --status success --limit 1 \
+            --json createdAt --jq '.[0].createdAt // empty')"
+          echo "desde=${desde}" >> "$GITHUB_OUTPUT"
+          echo "Última revisión buena: ${desde:-ninguna}"
+
       # Sale con 0 sin alerta, 1 con alerta (y escribe el informe) y 2 si no
       # pudo leer el registro. El informe lo arma el código (solo conteos), así
       # que el delimitador de la salida no puede aparecer dentro.
@@ -66,6 +86,7 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_OWNER_ID: ${{ vars.RENDER_OWNER_ID }}
           RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RINDE_ALERTS_SINCE: ${{ steps.ultima.outputs.desde }}
         run: |
           informe="$RUNNER_TEMP/informe.md"
           codigo=0
@@ -134,7 +155,7 @@ jobs:
               cerrar_lectura
               ;;
             *)
-              avisar "$TITULO_LECTURA" "No se pudo leer el registro de Render, así que esta hora quedó sin vigilar. Puede ser la clave de la API vencida o revocada, Render caído o un cambio en su API. El detalle está en $CORRIDA"
+              avisar "$TITULO_LECTURA" "No se pudo leer el registro de Render. Las horas pendientes se revisan en la próxima corrida que lea bien (hasta 48 horas para atrás). Si se repite, puede ser la clave de la API vencida o revocada, Render caído o un cambio en su API. El motivo está en el paso Revisar de $CORRIDA"
               exit 1
               ;;
           esac
