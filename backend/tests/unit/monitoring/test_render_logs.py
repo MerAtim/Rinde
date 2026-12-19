@@ -23,7 +23,7 @@ Handler = Callable[[httpx.Request], httpx.Response]
 
 
 def source(client: httpx.AsyncClient) -> RenderLogSource:
-    return RenderLogSource(client, owner_id="tea-owner", service_id="srv-api")
+    return RenderLogSource(client, owner_id="tea-owner", service_id="srv-api", backoff_seconds=0)
 
 
 def with_service(logs: Handler, service: object = SERVICE) -> Handler:
@@ -158,3 +158,38 @@ async def test_a_failure_does_not_leak_the_api_key() -> None:
 
     assert "clave-secreta" not in repr(raised.value.__cause__)
     assert "clave-secreta" not in json.dumps(str(raised.value))
+
+
+async def test_the_service_is_checked_once_per_run_not_once_per_hour() -> None:
+    paths: list[str] = []
+
+    def logs(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"hasMore": False, "logs": []})
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return with_service(logs)(request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        reader = source(client)
+        await reader.security_lines(START, END)
+        await reader.security_lines(END, END.replace(hour=16))
+
+    assert paths == ["/v1/services/srv-api", "/v1/logs", "/v1/logs"]
+
+
+async def test_it_insists_before_giving_up_and_says_why_without_the_ids() -> None:
+    attempts: list[httpx.Request] = []
+
+    def logs(request: httpx.Request) -> httpx.Response:
+        attempts.append(request)
+        return httpx.Response(503)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(with_service(logs))) as client:
+        with pytest.raises(LogSourceUnavailableError) as raised:
+            await source(client).security_lines(START, END)
+
+    assert len(attempts) == render_logs.ATTEMPTS
+    assert str(raised.value) == "Render respondió HTTP 503"
+    assert "srv-api" not in str(raised.value)
+    assert "tea-owner" not in str(raised.value)

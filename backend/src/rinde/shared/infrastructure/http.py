@@ -22,39 +22,56 @@ ATTEMPTS = 2
 
 
 class SourceUnavailableError(Exception):
-    """La fuente no respondió, o respondió algo que no se puede usar."""
+    """La fuente no respondió, o respondió algo que no se puede usar.
+
+    `reason` dice qué pasó sin repetir la dirección, que puede llevar
+    identificadores: es lo que se puede mostrar en una salida pública.
+    """
+
+    def __init__(self, url: str, reason: str) -> None:
+        super().__init__(f"{url}: {reason}")
+        self.reason = reason
 
 
-async def get_json(
+async def get_json(  # noqa: PLR0913  (todo lo que sigue a la URL es por nombre)
     client: httpx.AsyncClient,
     url: str,
     *,
     timeout_seconds: float,
     backoff_seconds: float = 0.25,
     max_bytes: int = MAX_RESPONSE_BYTES,
+    attempts: int = ATTEMPTS,
 ) -> object | None:
     """El JSON de la respuesta, con los números como `Decimal`. `None` si es un 404.
 
     Con `float` 1587.9 ya no es exacto antes de llegar al dominio.
     """
-    for attempt in range(ATTEMPTS):
+    reason = "sin intentos"
+    for attempt in range(attempts):
         if attempt:
             await asyncio.sleep(backoff_seconds * 2 ** (attempt - 1))
         try:
             response = await client.get(url, timeout=timeout_seconds)
+        except httpx.TimeoutException:
+            reason = "no respondió a tiempo"
+            continue
         except httpx.TransportError:
+            reason = "error de red"
             continue
         if response.status_code == httpx.codes.NOT_FOUND:
             return None
+        reason = f"respondió HTTP {response.status_code}"
         if response.status_code in _RETRYABLE_STATUS:
             continue
         if not response.is_success:
             break
         if len(response.content) > max_bytes:
+            reason = "la respuesta es demasiado grande"
             break
         try:
             body: object = json.loads(response.content, parse_float=Decimal, parse_int=Decimal)
         except ValueError:
+            reason = "la respuesta no es JSON"
             break
         return body
-    raise SourceUnavailableError(url)
+    raise SourceUnavailableError(url, reason)
