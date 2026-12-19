@@ -19,13 +19,28 @@ Para sumar un atributo a la lista hay que justificarlo en el PR: qué pregunta r
 
 ## Puesta en marcha en Grafana Cloud
 
-1. Crear una cuenta en Grafana Cloud con el plan gratuito y un stack. Elegir la región más cercana a la de Render.
-2. En el portal del stack, abrir la conexión **OpenTelemetry** (OTLP) y generar un token. Si deja elegir permisos, dejar solo escribir trazas (`traces:write`): el token no necesita leer nada.
-3. La pantalla muestra dos valores. Cargarlos en Render, en el servicio de la API, en **Environment**:
-   * `OTEL_EXPORTER_OTLP_ENDPOINT`: la URL del gateway, del estilo `https://otlp-gateway-prod-<región>.grafana.net/otlp`. Va sin credenciales y con `https`: si no, la API no arranca.
-   * `OTEL_EXPORTER_OTLP_HEADERS`: `Authorization=Basic%20<token en Base64>`, tal como lo da Grafana. Es un secreto: se guarda también en el gestor de contraseñas y nunca se pega en un issue ni en un chat.
-4. Guardar. Render redespliega la API.
-5. Hacer un par de pedidos desde la app y buscar en Grafana, en **Explore** con la fuente de trazas (Tempo), `service.name = rinde-api`. Cada traza lleva la versión desplegada en `service.version`.
+Probado el 2026-12-19. La cuenta nueva arranca con 14 días de prueba y después pasa sola al plan gratuito.
+
+1. Crear una cuenta en Grafana Cloud y un stack, en la región más cercana a Render.
+2. Sacar el destino y el número de instancia: en el stack, **Connections**, **Add new connection**, **OpenTelemetry (OTLP)**. El último paso muestra `OTEL_EXPORTER_OTLP_ENDPOINT` (del estilo `https://otlp-gateway-prod-<región>.grafana.net/otlp`) y, dentro de `OTEL_EXPORTER_OTLP_HEADERS`, el número de instancia: `base64(<instancia>:<token>)`. **No usar el botón "Create token" de esa pantalla:** arma un token que además escribe métricas, logs y perfiles y lee el stack, y ahí no se puede achicar.
+3. Crear el token con lo mínimo: **Administration**, **Users and access**, **Cloud access policies**, **Create access policy**. Nombre `rinde-api-trazas` y, en *Scopes*, solo **traces: Write**. Sin rangos de IP: las de salida de Render pueden cambiar sin aviso, y las trazas dejarían de llegar sin que nadie lo note.
+4. En la política, **Add token**, sin vencimiento. El token se muestra una sola vez: va directo al gestor de contraseñas.
+5. Armar el valor de la cabecera en la máquina propia, para que el token no pase por ningún otro lado. En PowerShell, reemplazando `<instancia>`:
+
+   ```powershell
+   $t = Read-Host "Token"; [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("<instancia>:$t")) | Set-Clipboard
+   ```
+
+   El resultado queda en el portapapeles.
+6. Cargar en Render, en el servicio de la API, en **Environment**:
+   * `OTEL_EXPORTER_OTLP_ENDPOINT`: la URL del paso 2. Va sin credenciales y con `https`: si no, la API no arranca.
+   * `OTEL_EXPORTER_OTLP_HEADERS`: `Authorization=Basic%20` seguido, sin espacio, de lo que quedó en el portapapeles. El `%20` es el espacio codificado, como pide la variable. Es un secreto: nunca se pega en un issue ni en un chat.
+
+   Las otras variables que muestra Grafana no hacen falta: Rinde ya manda `service.name` y usa `http/protobuf` por omisión.
+7. Guardar. Render redespliega la API.
+8. Hacer un par de pedidos y buscar en Grafana, en **Drilldown**, **Traces**, con `service.name = rinde-api`. Cada traza lleva la versión desplegada en `service.version`. Un pedido sin sesión corta con 401 antes de tocar la base, así que para ver las consultas hay que entrar con un usuario.
+
+Si no llega nada en unos minutos, buscar `Failed to export` en los logs de la API en Render. Un 401 quiere decir que la cabecera está mal: falta `Authorization=Basic%20` al principio o el Base64 no lleva `<instancia>:` adelante del token.
 
 ## Si se llega a la cuota
 
@@ -36,9 +51,9 @@ El plan gratuito cubre 50 GB de trazas por mes. Si se llega, se puede guardar un
 
 ## Rotar o revocar el token
 
-1. Generar un token nuevo en Grafana Cloud.
-2. Reemplazar `OTEL_EXPORTER_OTLP_HEADERS` en Render y esperar el redespliegue.
-3. Revocar el token viejo en Grafana Cloud.
+1. En la política `rinde-api-trazas`, **Add token**.
+2. Armar la cabecera como en el paso 5, reemplazar `OTEL_EXPORTER_OTLP_HEADERS` en Render y esperar el redespliegue.
+3. Borrar el token viejo en la política.
 
 Para apagar las trazas, borrar `OTEL_EXPORTER_OTLP_ENDPOINT` en Render.
 
