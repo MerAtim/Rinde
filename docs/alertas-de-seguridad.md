@@ -1,6 +1,6 @@
 # Alertas de seguridad
 
-Cada hora, el workflow `alertas-de-seguridad.yml` lee en Render los eventos de seguridad de la hora anterior. Si alguno pasa su umbral, abre el issue "Alerta de seguridad en el registro" o comenta en el que ya esté abierto. El porqué y los umbrales están en [ADR-0040](adr/0040-alertas-de-seguridad.md).
+Cada hora, el workflow `alertas-de-seguridad.yml` lee en Render los eventos de seguridad de las horas que faltan revisar: todas las horas completas desde la última corrida que leyó bien, hasta 48 horas para atrás. GitHub a veces demora las corridas programadas por horas, y así ninguna hora queda sin mirar. Si alguno pasa su umbral, abre el issue "Alerta de seguridad en el registro" o comenta en el que ya esté abierto. El porqué y los umbrales están en [ADR-0040](adr/0040-alertas-de-seguridad.md).
 
 ## Configuración (una sola vez)
 
@@ -39,11 +39,11 @@ Al terminar, cerrar el issue con un comentario de qué se vio y qué se hizo. Si
 
 ## Si llega un issue "Alertas de seguridad: no se pudo leer el registro"
 
-La hora quedó sin vigilar. Abrir la corrida enlazada y mirar el paso Revisar:
+Las horas pendientes se revisan solas en la próxima corrida que lea bien, hasta 48 horas para atrás. Si el issue sigue abierto después de un par de horas, abrir la corrida enlazada y mirar el motivo en el paso Revisar:
 
 * **Falta una variable de entorno:** completar la configuración de arriba.
 * **"El servicio configurado no existe" o "es de otro espacio de trabajo":** `RENDER_SERVICE_ID` o `RENDER_OWNER_ID` están mal copiados. Corregirlos en el entorno `produccion`.
-* **No se pudo leer el registro:** la clave puede estar revocada o Render puede estar caído. Probar la clave desde la terminal:
+* **"Render respondió HTTP 401" o "403":** la clave está revocada o no tiene permiso. **"No respondió a tiempo", "error de red" o un 5xx:** Render está caído; si se repite, mirar https://status.render.com. En los dos casos, probar la clave desde la terminal:
 
   ```sh
   curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $RENDER_API_KEY" \
