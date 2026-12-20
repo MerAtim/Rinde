@@ -42,6 +42,8 @@ Probado el 2026-12-19. La cuenta nueva arranca con 14 días de prueba y después
 
 Si no llega nada en unos minutos, buscar `Failed to export` en los logs de la API en Render. Un 401 quiere decir que la cabecera está mal: falta `Authorization=Basic%20` al principio o el Base64 no lleva `<instancia>:` adelante del token.
 
+Con las trazas andando, las alarmas por errores, lentitud y caída se configuran según [docs/alertas-operativas.md](alertas-operativas.md).
+
 ## Si se llega a la cuota
 
 El plan gratuito cubre 50 GB de trazas por mes. Si se llega, se puede guardar una parte de las trazas sin tocar código, con estas dos variables en Render:

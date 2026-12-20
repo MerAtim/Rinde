@@ -45,3 +45,4 @@
 | [0041](0041-imagen-de-playwright-con-dependabot.md) | La imagen de Playwright de la CI se actualiza con Dependabot, en el mismo PR que la biblioteca | Aceptado | 2026-12-18 |
 | [0042](0042-trazas-con-opentelemetry.md) | Trazas con OpenTelemetry, exportadas por OTLP con una lista blanca de atributos | Aceptado | 2026-12-19 |
 | [0043](0043-sbom-y-firma-de-la-imagen.md) | SBOM y firma de la imagen de la API con atestaciones de GitHub | Aceptado | 2026-12-19 |
+| [0044](0044-alertas-operativas.md) | Alertas operativas en Grafana Cloud, sobre métricas de las trazas y un chequeo externo | Aceptado | 2026-12-20 |
