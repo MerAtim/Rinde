@@ -44,3 +44,4 @@
 | [0040](0040-alertas-de-seguridad.md) | Alertas de seguridad con un workflow que lee el registro de Render y avisa en un issue | Aceptado | 2026-12-18 |
 | [0041](0041-imagen-de-playwright-con-dependabot.md) | La imagen de Playwright de la CI se actualiza con Dependabot, en el mismo PR que la biblioteca | Aceptado | 2026-12-18 |
 | [0042](0042-trazas-con-opentelemetry.md) | Trazas con OpenTelemetry, exportadas por OTLP con una lista blanca de atributos | Aceptado | 2026-12-19 |
+| [0043](0043-sbom-y-firma-de-la-imagen.md) | SBOM y firma de la imagen de la API con atestaciones de GitHub | Aceptado | 2026-12-19 |

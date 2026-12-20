@@ -125,9 +125,10 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Una cuenta demo | 127 filas y 34 kB | Una prueba falla si pasa de 100 kB |
 | Acceso a datos ajenos | Ningún endpoint lo permite | Una prueba recorre todas las rutas: sin sesión dan 401, con recursos de otra persona dan 404 |
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
+| Imagen desplegada | Firmada con Sigstore, con procedencia SLSA y su SBOM en CycloneDX | El CD verifica las firmas antes de migrar; cualquiera puede verificarlas con `gh attestation verify` |
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
-| Decisiones | 42 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
+| Decisiones | 43 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
 Los números de tiempo son de una corrida local; los de la CI quedan en cada corrida.
 
@@ -169,7 +170,7 @@ La aplicación queda en http://localhost:8080 y el estado de la API en http://lo
 
 ## En producción
 
-Se publica automáticamente al integrar en `main` ([ADR-0005](docs/adr/0005-hosting-gratuito.md)): frontend en Cloudflare Workers, API en Render y PostgreSQL en Neon, todo en planes gratuitos. La imagen que se despliega es la misma que pasó el escaneo de vulnerabilidades.
+Se publica automáticamente al integrar en `main` ([ADR-0005](docs/adr/0005-hosting-gratuito.md)): frontend en Cloudflare Workers, API en Render y PostgreSQL en Neon, todo en planes gratuitos. La imagen que se despliega es la misma que pasó el escaneo de vulnerabilidades, y va firmada con su lista de componentes (SBOM): antes de migrar, el CD comprueba que la firmó este workflow, desde `main` y con ese commit, y si no, frena ([ADR-0043](docs/adr/0043-sbom-y-firma-de-la-imagen.md), que explica cómo verificarla).
 
 La API se conecta a Neon con `rinde_api`, un rol que lee y escribe filas y nada más: no puede cambiar tablas ni tocar la auditoría. Las migraciones corren aparte, con el dueño del esquema (`RINDE_MIGRATIONS_DATABASE_URL`, que Render no tiene), y en cada despliegue se vuelven a aplicar los permisos de `rinde_api` ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md), que explica también cómo ponerlo en marcha y rotar la contraseña).
 
