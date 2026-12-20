@@ -141,6 +141,7 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | I | El token de Grafana se filtra | Solo escribe trazas; está en `OTEL_EXPORTER_OTLP_HEADERS` en Render, la configuración rechaza credenciales en la URL y se revoca al instante | `config.py`, [docs/trazas.md](trazas.md) |
 | T | Alguien manda un `traceparent` para colgar pedidos de su propia traza o forzar el muestreo | La API no lee ni propaga contexto de traza | `test_incoming_trace_context_is_ignored` |
 | D | El servicio de trazas no responde y frena la API | Exportación por lotes en otro hilo, con tiempo límite; si falla, las trazas se pierden y la API sigue | [ADR-0042](adr/0042-trazas-con-opentelemetry.md) |
+| D | La API falla, se pone lenta o se cae y nadie se entera | Alarmas por email en Grafana Cloud: errores 5xx y lentitud sobre las métricas de las trazas, y un chequeo externo cada 5 minutos | [ADR-0044](adr/0044-alertas-operativas.md), [docs/alertas-operativas.md](alertas-operativas.md) |
 
 ### Base de datos
 
@@ -183,6 +184,7 @@ Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerrarí
 * Los controles de la API tienen tests que fallan si se rompen. Los de alcance global (CSRF, IDOR y control de origen) recorren todas las rutas en lugar de una lista escrita a mano.
 * CodeQL, la auditoría de dependencias, Trivy y gitleaks corren solos.
 * Cada despliegue verifica las firmas de la imagen antes de tocar la base; si no coinciden, frena ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)).
+* Grafana Cloud avisa por email si la API da errores, se pone lenta o no responde ([docs/alertas-operativas.md](alertas-operativas.md)).
 * El registro de seguridad se revisa solo cada hora, y si no se puede leer también se avisa ([docs/alertas-de-seguridad.md](alertas-de-seguridad.md)).
 * Los respaldos se restauran antes de guardarse, y el ensayo trimestral prueba la guía completa.
 * Las vulnerabilidades se reportan en privado según [SECURITY.md](../SECURITY.md).

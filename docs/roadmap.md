@@ -119,4 +119,6 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   haya dominio propio: cada llave queda atada al dominio (ADR-0038)
 * [x] Trazas con OpenTelemetry de la API, la base y las fuentes externas, exportadas por
   OTLP con una lista blanca de atributos: no sale ningún dato personal (ADR-0042)
+* [x] Alertas operativas por email desde Grafana Cloud: errores 5xx y lentitud sobre las
+  métricas de las trazas, y un chequeo externo de disponibilidad (ADR-0044)
 * Notificaciones por email
