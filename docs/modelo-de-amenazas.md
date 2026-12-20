@@ -158,7 +158,8 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | T | Una acción de terceros cambia de código | Fijadas por SHA completo; Dependabot las actualiza | `.github/workflows` |
 | E | Un workflow con más permisos de los necesarios | `contents: read` por defecto y permisos por job | `.github/workflows` |
 | E | Inyección de comandos con datos del evento | Los datos del evento pasan por `env:`, nunca dentro de `run:` | `.github/workflows` |
-| T | Una dependencia con una vulnerabilidad conocida | Auditoría diaria de Python, npm y las imágenes; si aparece algo, se abre un issue solo; Trivy frena el despliegue con hallazgos altos | `auditoria.yml`, `cd.yml` |
+| T | Una dependencia con una vulnerabilidad conocida | Auditoría diaria de Python, npm y las imágenes; si aparece algo, se abre un issue solo; Trivy frena el despliegue con hallazgos altos; cada imagen lleva su SBOM firmado, para saber al instante si una vulnerabilidad nueva la alcanza | `auditoria.yml`, `cd.yml`, [ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md) |
+| T | Una imagen cambiada en el registro, o construida fuera del CD, llega a producción | Cada imagen se firma con Sigstore sobre su digest, con procedencia SLSA; antes de migrar, el CD verifica que la firmó `cd.yml`, desde `main`, con el mismo commit y en un runner de GitHub, y despliega ese mismo digest | [ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md), `cd.yml` |
 | I | Un secreto subido al repositorio | Escaneo de secretos con gitleaks en cada cambio, y protección contra pushes de GitHub | `ci.yml` |
 | T | Un cambio entra sin revisión ni pruebas | `main` protegida: solo por PR con la CI en verde; Dependabot integra solo parches | [ADR-0004](adr/0004-estrategia-de-ramas.md), [ADR-0015](adr/0015-auto-merge-de-dependabot.md) |
 | I | Un respaldo descargado por quien no debe | Cifrado con GPG; la clave privada no está en GitHub | [ADR-0033](adr/0033-respaldos-de-la-base.md) |
@@ -174,13 +175,14 @@ Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerrarí
 3. **Sin límite de pedidos para quien ya tiene sesión.** Una cuenta propia puede pedir mucho. Los topes de cuerpo y de PDF acotan lo más caro, y Cloudflare filtra el volumen. **Lo cierra:** un límite por usuario en los endpoints costosos.
 4. **Si Pwned Passwords no responde, se omite el control** y queda en el registro. Se prefiere no frenar un registro por un tercero; la contraseña igual cumple los 15 caracteres. **Lo cierra:** nada por ahora, es una decisión.
 5. **Una sola instancia gratuita en Render.** Un ataque de volumen que pase Cloudflare la satura ([ADR-0005](adr/0005-hosting-gratuito.md)). Para que no se duerma, el Worker la llama cada 10 minutos, lo que depende de que Render siga admitiendo ese uso del plan gratuito; si su borde vuelve a pedir un desafío, la app queda sin servicio hasta que se levante ([ADR-0036](adr/0036-mantener-despierta-la-api.md)). Se acepta porque Rinde no mueve dinero. **Lo cierra:** una instancia paga.
-6. **Sin SBOM ni firma de las imágenes.** Las imágenes se escanean, pero no se publica la lista de componentes ni se firma lo que se despliega. **Lo cierra:** generar el SBOM en el CD y firmar con Sigstore.
-7. **La clave privada de los respaldos depende de una sola persona.** Está en su gestor de contraseñas. Si la pierde, los respaldos no se abren. **Lo cierra:** una segunda copia offline, guardada en otro lugar.
+6. **La clave privada de los respaldos depende de una sola persona.** Está en su gestor de contraseñas. Si la pierde, los respaldos no se abren. **Lo cierra:** una segunda copia offline, guardada en otro lugar.
+7. **La imagen se firma en el mismo job que la construye** (nivel 2 de SLSA, no 3). Un paso comprometido de ese job podría firmar algo propio. El job corre solo en `main`, con acciones fijadas por SHA, y la verificación exige ese workflow y ese commit ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)). **Lo cierra:** construir y firmar en un workflow reutilizable aislado.
 
 ## Cómo sabemos que funciona
 
 * Los controles de la API tienen tests que fallan si se rompen. Los de alcance global (CSRF, IDOR y control de origen) recorren todas las rutas en lugar de una lista escrita a mano.
 * CodeQL, la auditoría de dependencias, Trivy y gitleaks corren solos.
+* Cada despliegue verifica las firmas de la imagen antes de tocar la base; si no coinciden, frena ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)).
 * El registro de seguridad se revisa solo cada hora, y si no se puede leer también se avisa ([docs/alertas-de-seguridad.md](alertas-de-seguridad.md)).
 * Los respaldos se restauran antes de guardarse, y el ensayo trimestral prueba la guía completa.
 * Las vulnerabilidades se reportan en privado según [SECURITY.md](../SECURITY.md).

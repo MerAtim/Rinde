@@ -104,6 +104,8 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   secreto cifrado con AES-GCM y cada código de un solo uso (ADR-0038)
 * [x] App instalable (PWA): manifest, ícono y un service worker que guarda solo el
   código, nunca datos; sin red abre y avisa que no hay conexión (ADR-0039)
+* [x] Lista de componentes (SBOM) y firma de la imagen con Sigstore, con procedencia
+  SLSA; el CD verifica las firmas antes de migrar y desplegar (ADR-0043)
 
 ## Después (solo si hay tiempo)
 * Ingreso con Google y Microsoft por OpenID Connect (código con PKCE, validado en el
