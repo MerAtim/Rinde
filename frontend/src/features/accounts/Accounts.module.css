@@ -215,6 +215,13 @@
   max-width: 44rem;
 }
 
+/* Abrir una cuenta: el formulario usa todo el ancho para que las tarjetas
+   de tipo entren en una fila. Los campos de texto conservan su propio tope
+   (--rinde-field-max-width): un campo estirado se lee peor. */
+.formWide {
+  max-width: none;
+}
+
 .section {
   display: grid;
   gap: var(--rinde-space-3);

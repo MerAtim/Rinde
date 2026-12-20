@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Label, RadioButton, RadioField, RadioGroup } from "react-aria-components";
 
 import { cx } from "./cx";
@@ -42,13 +43,20 @@ export function RadioCardGroup<T extends string>({
       className={cx(styles.group)}
     >
       <Label className={cx(styles.legend)}>{label}</Label>
-      <div className={cx(styles.options)}>
+      {/* La cantidad de opciones fija las columnas cuando entran todas en una
+          fila (ver RadioCardGroup.module.css). */}
+      <div
+        className={cx(styles.options)}
+        style={{ "--rinde-option-count": String(options.length) } as CSSProperties}
+      >
         {options.map((option) => (
           <RadioField key={option.id} value={option.id}>
             <RadioButton className={cx("state-layer", styles.card)}>
               {({ isSelected }) => (
                 <>
-                  <Icon name={option.icon} size={24} />
+                  <span className={cx(styles.icon)}>
+                    <Icon name={option.icon} size={24} />
+                  </span>
                   <span className={cx(styles.text)}>
                     <span className={cx(styles.label)}>{option.label}</span>
                     {option.description === undefined ? null : (
