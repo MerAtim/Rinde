@@ -56,7 +56,7 @@ export function NewAccountPage() {
       </div>
       {field === "form" ? <Alert>{message}</Alert> : null}
       <form
-        className={cx(styles.form)}
+        className={cx(styles.form, styles.formWide)}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
