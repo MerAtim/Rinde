@@ -35,7 +35,9 @@ Tiene que mostrar una serie por ruta. Los tiempos están en `traces_spanmetrics_
 * nombre: `rinde-email`;
 * integración: Email, con la dirección de quien opera Rinde.
 
-Grafana Cloud manda los emails por su cuenta: no hace falta un servidor de correo ni un dominio propio.
+Grafana Cloud manda los emails por su cuenta: no hace falta un servidor de correo ni un dominio propio. Con ese servidor, solo acepta direcciones de miembros de la organización; si no, la prueba falla con "not members of this organization". Hay que usar el email de una cuenta de Grafana, o invitar la dirección como usuario con el rol más bajo ("No basic role" o Viewer): solo existe para recibir los avisos.
+
+Antes de guardar, **Test** con el mensaje **Predefined**: tiene que llegar un email.
 
 ### 3. Las dos alarmas sobre las trazas
 
