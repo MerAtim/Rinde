@@ -54,7 +54,7 @@ Hechos verificados el 2026-12-20, en el stack de Rinde:
 
 * **Errores:** más de 2 respuestas 5xx en 15 minutos. Se cuenta por cantidad y no por porcentaje porque con poco tráfico un porcentaje salta de 0 a 50 % con un solo pedido. Uno solo puede ser un corte de red con Neon; tres en 15 minutos ya no.
 * **Lentitud:** el percentil 95 por encima de 1 segundo en 15 minutos, solo si hubo al menos 10 pedidos, y sostenido 5 minutos. En la CI, el dashboard con 50.000 movimientos responde en 123 ms de p95 con un límite de 300 ms; en producción la instancia tiene 0,1 CPU, y 1 segundo deja margen para eso sin tapar un problema real.
-* **Caída:** un chequeo sintético a `/api/health/live` cada 5 minutos desde una sonda en São Paulo; avisa si falla 2 veces en 10 minutos. Una sola falla puede ser de la red de la sonda.
+* **Caída:** un chequeo sintético a `/api/health/live` cada 5 minutos desde una sonda en São Paulo; avisa si fallan 2 de sus 3 ejecuciones en 15 minutos. Una sola falla puede ser de la red de la sonda. La ventana es de 15 y no de 10 minutos porque Grafana, en 10, cuenta una sola ejecución y no admite el umbral de 2.
 
 Las dos primeras tratan la falta de datos como normal: sin pedidos no hay series. La definición exacta de cada regla está en [docs/alertas-operativas.md](../alertas-operativas.md).
 

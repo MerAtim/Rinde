@@ -8,7 +8,7 @@ Son distintas de las [alertas de seguridad](alertas-de-seguridad.md), que leen e
 | --- | --- | --- |
 | Errores de la API | Más de 2 respuestas 5xx en 15 minutos | Métricas de las trazas |
 | API lenta | El 95 % de los pedidos tarda más de 1 segundo en 15 minutos, con al menos 10 pedidos | Métricas de las trazas |
-| API caída | El chequeo externo falla 2 veces en 10 minutos | Chequeo sintético |
+| API caída | El chequeo externo falla 2 de sus 3 ejecuciones de 15 minutos | Chequeo sintético |
 
 ## Puesta en marcha (una sola vez)
 
@@ -75,7 +75,9 @@ La primera parte es el tiempo en segundos por debajo del cual queda el 95 % de l
 * frecuencia: cada 5 minutos;
 * sonda: una sola, la más cercana (São Paulo);
 * respuesta válida: código 200;
-* alertas: avisar si falla 2 veces en 10 minutos, al contacto `rinde-email`.
+* alertas: **Failed Checks**, "al menos 2 de 3 ejecuciones fallan en los últimos 15 minutos". Grafana no acepta 2 en 10 minutos: no cuenta la ventana justa y calcula una sola ejecución;
+* destino: estas alertas no usan el contact point de cada regla sino las políticas de notificación. En **Email addresses** va la misma dirección de `rinde-email` (miembro de la organización): Grafana crea el contacto y la política para los chequeos;
+* TLS Certificate y Latency quedan apagadas: Cloudflare renueva el certificado de `workers.dev` y la lentitud ya la vigila la otra alarma.
 
 Va contra `/api/health/live` y no contra `/api/health/ready` a propósito: `ready` consulta la base y la despierta. Cada 5 minutos, Neon no se dormiría nunca y pasaría las 100 CU-horas del plan gratuito ([ADR-0005](adr/0005-hosting-gratuito.md)). Es el mismo motivo por el que el Worker usa `live` para mantener despierta la API ([ADR-0036](adr/0036-mantener-despierta-la-api.md)). Pasa por el Worker, así que prueba toda la cadena: Cloudflare, el secreto de origen y Render.
 
