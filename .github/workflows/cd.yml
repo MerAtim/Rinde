@@ -25,9 +25,13 @@ jobs:
     name: Imagen de la API
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # id-token y attestations solo sirven para firmar (ADR-0043): el token OIDC
+    # pide a Sigstore un certificado de minutos atado a este workflow.
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     outputs:
       digest: ${{ steps.publicar.outputs.digest }}
     steps:
@@ -45,6 +49,11 @@ jobs:
       - name: Escanear vulnerabilidades antes de publicar
         run: trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress "$IMAGEN:sha-$GITHUB_SHA"
 
+      # La lista de componentes (SBOM) sale de la imagen ya construida, no del
+      # lockfile: incluye también los paquetes del sistema de la imagen base.
+      - name: Generar la lista de componentes (SBOM) en CycloneDX
+        run: trivy image --format cyclonedx --output "$RUNNER_TEMP/sbom.cdx.json" --no-progress "$IMAGEN:sha-$GITHUB_SHA"
+
       - name: Publicar en GitHub Container Registry
         id: publicar
         env:
@@ -58,6 +67,21 @@ jobs:
           echo "digest=${referencia#*@}" >> "$GITHUB_OUTPUT"
           docker logout ghcr.io
 
+      # Las dos firmas van sobre el digest, que no cambia, y no sobre la
+      # etiqueta, que se puede mover. Quedan en el registro público de Sigstore.
+      - name: Firmar el origen de la imagen (procedencia SLSA)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGEN }}
+          subject-digest: ${{ steps.publicar.outputs.digest }}
+
+      - name: Firmar la lista de componentes
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGEN }}
+          subject-digest: ${{ steps.publicar.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/sbom.cdx.json
+
   migraciones:
     name: Migraciones y permisos
     needs: imagen
@@ -67,7 +91,26 @@ jobs:
     permissions:
       contents: read
       packages: read
+      attestations: read
     steps:
+      # Antes de tocar producción se comprueba que la imagen la firmó este
+      # workflow, desde main, en un runner de GitHub y con este mismo commit.
+      # Si algo no coincide, no se migra ni se despliega (ADR-0043).
+      - name: Verificar las firmas de la imagen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ needs.imagen.outputs.digest }}
+        run: |
+          for tipo in https://slsa.dev/provenance/v1 https://cyclonedx.org/bom; do
+            gh attestation verify "oci://$IMAGEN@$DIGEST" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/cd.yml" \
+              --source-ref refs/heads/main \
+              --source-digest "$GITHUB_SHA" \
+              --predicate-type "$tipo" \
+              --deny-self-hosted-runners
+          done
+
       # Con el rol dueño del esquema, que la API no tiene (ADR-0037). Después
       # de migrar se vuelven a aplicar los permisos de rinde_api: alcanzan a las
       # tablas nuevas y borran cualquier permiso dado a mano. La contraseña de
