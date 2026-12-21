@@ -1,5 +1,7 @@
 # Rinde
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MerAtim/Rinde/badge)](https://scorecard.dev/viewer/?uri=github.com/MerAtim/Rinde)
+
 Aplicación web de finanzas personales para Argentina y LatAm. Responde una pregunta concreta: ¿me rinde el sueldo?
 
 ## Probalo
@@ -128,6 +130,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
 | Imagen desplegada | Firmada con Sigstore, con procedencia SLSA y su SBOM en CycloneDX | El CD verifica las firmas antes de migrar; cualquiera puede verificarlas con `gh attestation verify` |
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
+| Seguridad de la cadena de suministro | OpenSSF Scorecard: acciones fijadas, permisos del token, protección de main, revisión, dependencias y firmas, con un puntaje de 0 a 10 | En cada cambio a main y una vez por semana; el resultado se publica firmado (insignia de arriba) y los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
 | Decisiones | 44 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
