@@ -126,6 +126,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Pruebas de extremo a extremo | 155 en Chromium, de 360 a 1440 px y en los dos idiomas | Contra el build de producción ([ADR-0013](docs/adr/0013-pruebas-de-extremo-a-extremo.md)) |
 | Flujos críticos | 4, sin nada simulado: registrarse y volver a entrar, abrir una cuenta y registrar un gasto, probar la demo, y activar la verificación en dos pasos y entrar con el código | Contra el entorno completo de `docker compose`, en cada cambio |
 | Dashboard con 50.000 movimientos | p95 de 123 ms, con un límite de 300 ms | Una prueba lo mide en cada cambio y deja el número en el resumen de la corrida |
+| Carga del ingreso en un celular con 4G lenta | Rendimiento 97, LCP 2,5 s, CLS 0,02 y 227 kB de JavaScript, con límites de 90, 3 s, 0,1 y 250 kB | Lighthouse en cada cambio; la CI falla si se pasa un límite ([ADR-0046](docs/adr/0046-presupuesto-de-rendimiento.md)) |
 | Una cuenta demo | 127 filas y 34 kB | Una prueba falla si pasa de 100 kB |
 | Acceso a datos ajenos | Ningún endpoint lo permite | Una prueba recorre todas las rutas: sin sesión dan 401, con recursos de otra persona dan 404 |
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
@@ -133,7 +134,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Seguridad de la cadena de suministro | OpenSSF Scorecard: acciones fijadas, permisos del token, protección de main, revisión, dependencias y firmas, con un puntaje de 0 a 10 | En cada cambio a main y una vez por semana; el resultado se publica firmado (insignia de arriba) y los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
-| Decisiones | 45 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
+| Decisiones | 46 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
 Los números de tiempo son de una corrida local; los de la CI quedan en cada corrida.
 
