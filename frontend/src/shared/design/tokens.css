@@ -80,9 +80,11 @@
 
   /* Tipografía */
   --md-ref-typeface-brand:
-    "Lexend Variable", "Google Sans Flex Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+    "Lexend Variable", "Lexend Fallback", "Google Sans Flex Variable", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
   --md-ref-typeface-plain:
-    "Google Sans Flex Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    "Google Sans Flex Variable", "Google Sans Flex Fallback", system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
 
   /* Forma: el redondeo crece con el tamaño de la pieza. */
   --rinde-shape-badge: 8px;
@@ -182,4 +184,34 @@
   --md-sys-elevation-level3: 0 12px 28px -8px #0f151429, 0 4px 10px #0f151414;
   --md-sys-elevation-level4: 0 24px 48px -14px #0f151433, 0 8px 18px #0f15141a;
   --md-sys-elevation-level5: 0 40px 80px -24px #0f151447, 0 12px 28px #0f15141f;
+}
+
+/*
+ * Letras de reserva con las medidas de las propias. Mientras Lexend y Google
+ * Sans Flex se descargan, el texto se pinta con Arial (o Liberation Sans, su
+ * equivalente en Linux) ajustada a su ancho y a su alto de línea. Así, cuando
+ * llega la letra de verdad, nada cambia de tamaño ni salta (CLS, ADR-0046).
+ *
+ * Los valores salen de las tablas de cada fuente: size-adjust es el ancho
+ * medio de un texto de muestra en español sobre el de Arial, y los overrides
+ * son el ascendente y el descendente de la fuente divididos por ese ajuste.
+ * No se descarga nada: son fuentes del sistema. Si no existen (Android), se
+ * salta a la siguiente de la lista, como antes.
+ */
+@font-face {
+  font-family: "Lexend Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 109.59%;
+  ascent-override: 91.25%;
+  descent-override: 22.81%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Google Sans Flex Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 100.24%;
+  ascent-override: 96.37%;
+  descent-override: 28.53%;
+  line-gap-override: 0%;
 }
