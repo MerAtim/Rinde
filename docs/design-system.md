@@ -57,6 +57,7 @@ Verificado por test en ambos temas: 4,5:1 para todo texto y 3:1 para elementos g
 
 * **Lexend** (`--md-ref-typeface-brand`): display, headline y cifras grandes. Ancha y abierta; en montos se ve contundente.
 * **Google Sans Flex** (`--md-ref-typeface-plain`): títulos de componentes, cuerpo y etiquetas.
+* Mientras las dos se descargan, el texto usa Arial ajustada a sus medidas (`Lexend Fallback` y `Google Sans Flex Fallback` en `tokens.css`): al llegar la letra de verdad, nada salta (ADR-0046).
 * Cifras de ancho fijo (`tabular-nums`) en columnas y tablas.
 * Formato argentino: punto para miles, coma para decimales, moneda siempre visible. En listas y tablas, siempre dos decimales.
 
