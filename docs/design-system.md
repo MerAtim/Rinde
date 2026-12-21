@@ -160,4 +160,4 @@ Se construyen sobre React Aria cuando una pantalla los necesita, cada uno con te
 * **Deshacer antes que preguntar:** confirmar todo entrena a tocar "Sí" sin leer. El diálogo queda para lo irreversible.
 * **Atajos:** `N` nuevo movimiento, `/` buscar, `Esc` cerrar; siempre visibles junto a la acción.
 * **Errores:** dicen qué pasó y cómo seguir, sin disculpas ni códigos.
-* **Accesibilidad:** contraste AA o más, foco siempre visible, orden de tabulación lógico, alternativa textual o tabla para cada gráfico.
+* **Accesibilidad:** contraste AA o más, foco siempre visible, orden de tabulación lógico, alternativa textual o tabla para cada gráfico. Cada pantalla entera pasa axe-core con WCAG 2.2 A y AA en los dos temas, en `frontend/e2e/accessibility.spec.ts`.
