@@ -249,6 +249,22 @@ jobs:
             exit 1
           fi
 
+      # Sobre el build del paso anterior, con el Chromium de la imagen
+      # (ADR-0046). Va antes de los e2e: Vite no admite dos `vite preview` del
+      # mismo proyecto, y el que levantan los e2e queda vivo en el contenedor.
+      - name: Presupuesto de rendimiento
+        run: bash ../scripts/check-frontend.sh lighthouse
+
+      # Se guarda siempre: también sirve para ver cuánto margen queda.
+      - name: Guardar el informe de Lighthouse
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: frontend/.lighthouseci/informes/
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Pruebas de extremo a extremo
         run: bash ../scripts/check-frontend.sh e2e
 

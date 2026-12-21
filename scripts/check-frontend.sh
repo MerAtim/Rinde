@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Chequeos de calidad del frontend: uno por nombre, o todos.
-# Uso: scripts/check-frontend.sh [format|lint|types|tests|build|all]
+# Uso: scripts/check-frontend.sh [format|lint|types|tests|build|e2e|lighthouse|all]
 #
 # Igual que el del backend: lo ejecutan el hook pre-push y la CI con los mismos
 # nombres, para que no puedan separarse.
@@ -32,6 +32,23 @@ e2e() {
   npm run e2e
 }
 
+# Presupuesto de rendimiento con Lighthouse sobre el build de producción
+# (ADR-0046). Usa el Chromium de Playwright, el mismo de los e2e, así no hace
+# falta otro navegador. Necesita el build: va después de `build`.
+#
+# No entra en `all` (el pre-push): tarda casi un minuto y la CI lo corre en
+# cada cambio. Se corre a mano antes de tocar dependencias o la carga inicial.
+lighthouse() {
+  if [[ ! -d dist ]]; then
+    echo "Falta el build. Corré antes: scripts/check-frontend.sh build" >&2
+    return 1
+  fi
+  CHROME_PATH="${CHROME_PATH:-$(node -p "require('playwright-core').chromium.executablePath()")}"
+  export CHROME_PATH
+  rm -rf .lighthouseci
+  npx lhci autorun
+}
+
 all() {
   local chequeo
   for chequeo in format lint types tests build e2e; do
@@ -42,10 +59,10 @@ all() {
 
 chequeo="${1:-all}"
 case "$chequeo" in
-  format | lint | types | tests | build | e2e | all) "$chequeo" ;;
+  format | lint | types | tests | build | e2e | lighthouse | all) "$chequeo" ;;
   *)
     echo "Chequeo desconocido: ${chequeo}." >&2
-    echo "Válidos: format, lint, types, tests, build, e2e, all" >&2
+    echo "Válidos: format, lint, types, tests, build, e2e, lighthouse, all" >&2
     exit 2
     ;;
 esac

@@ -124,4 +124,6 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   métricas de las trazas, y un chequeo externo de disponibilidad (ADR-0044)
 * [x] Accesibilidad de páginas enteras: axe-core con WCAG 2.2 A y AA en cada pantalla,
   con el contraste real de los dos temas, en Playwright
+* [x] Presupuesto de rendimiento con Lighthouse CI sobre el ingreso, y letras de reserva
+  ajustadas para que la pantalla no salte al llegar las tipografías (ADR-0046)
 * Notificaciones por email
