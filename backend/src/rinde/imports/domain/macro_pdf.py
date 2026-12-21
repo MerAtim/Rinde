@@ -54,10 +54,10 @@ class Word:
 
 Page = Sequence[Word]
 
-_MONEY = re.compile(r"^-?\d{1,3}(\.\d{3})*,\d{2}-?$")
+_MONEY = re.compile(r"^-?\d{1,3}(\.\d{3})*,\d{2}-?$", re.ASCII)
 """Un monto del resumen: siempre con dos decimales. Una referencia es un entero."""
 
-_DATE = re.compile(r"^\d{2}/\d{2}/\d{2}$")
+_DATE = re.compile(r"^\d{2}/\d{2}/\d{2}$", re.ASCII)
 
 _TABLE_HEADER = ("fecha", "descripcion", "referencia", "debitos", "creditos", "saldo")
 _TOTALS_HEADER = ("saldo inicial", "creditos", "debitos", "saldo final")

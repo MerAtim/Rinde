@@ -178,9 +178,11 @@ def _optional_amount(raw: str, mark: DecimalMark) -> Decimal | None:
     return parse_amount(raw, mark)
 
 
+# `re.ASCII`: sin él, `\d` acepta los dígitos de otros alfabetos ("١٢٣"), y
+# un extracto argentino nunca los trae. Lo que no se espera, se rechaza.
 _GROUPED = {
-    DecimalMark.COMMA: re.compile(r"^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$"),
-    DecimalMark.DOT: re.compile(r"^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$"),
+    DecimalMark.COMMA: re.compile(r"^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$", re.ASCII),
+    DecimalMark.DOT: re.compile(r"^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$", re.ASCII),
 }
 
 
@@ -210,8 +212,8 @@ def parse_amount(raw: str, mark: DecimalMark) -> Decimal | None:
     return -value if negative else value
 
 
-_DMY = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$")
-_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_DMY = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$", re.ASCII)
+_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$", re.ASCII)
 CENTURY = 2000
 """Un año de dos cifras es de este siglo: los extractos son de cuentas vivas."""
 
