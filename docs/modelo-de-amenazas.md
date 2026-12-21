@@ -184,7 +184,7 @@ Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerrarí
 
 * **`Contributors` (0):** mide cuántas organizaciones aportan código. Con una sola persona no hay forma de subirlo.
 * **`CII-Best-Practices` (0):** pide completar el cuestionario de la insignia de OpenSSF Best Practices. Queda pendiente; buena parte de lo que pregunta ya está cubierto y documentado acá.
-* **`Fuzzing` (0):** pide fuzzing continuo (probar con entradas generadas al azar). Se deja de lado porque la entrada no confiable ya se valida en el borde con Pydantic, y el parser más expuesto, el de los PDF importados, corre aislado con topes de memoria, CPU y tiempo ([ADR-0031](adr/0031-pdf-en-proceso-aislado.md)).
+* **`Fuzzing` (0):** pide fuzzing continuo (probar con entradas generadas al azar) con herramientas que Scorecard reconoce, como OSS-Fuzz o ClusterFuzzLite. Lo que el fuzzing busca está cubierto de otra forma: los lectores de la importación, la entrada menos confiable, tienen pruebas de propiedades con Hypothesis que les envían archivos al azar en cada cambio, y esas pruebas ya encontraron dos fallas con montos enormes ([ADR-0047](adr/0047-tope-de-montos-guardados.md)). El parser más expuesto, el de los PDF importados, corre además aislado con topes de memoria, CPU y tiempo ([ADR-0031](adr/0031-pdf-en-proceso-aislado.md)).
 * **`Signed-Releases` (no aplica):** Rinde no publica versiones; lo que se despliega, la imagen, ya va firmada ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)).
 
 ## Cómo sabemos que funciona

@@ -36,7 +36,7 @@ Las capturas salen de una demo real, contra la API y la base de verdad, con el a
 * **Movimientos recurrentes:** el alquiler, el sueldo o una suscripción se anotan una vez, con su monto y cada cuánto se repiten (semanal, mensual o anual), y se registran solos cada vez que llega la fecha, con el mismo mecanismo que las cuotas. Si el monto aumenta, se cambia y vale desde la próxima vez, sin tocar lo ya registrado ([ADR-0027](docs/adr/0027-movimientos-recurrentes.md)).
 * **Presupuestos mensuales por categoría,** en pesos o en dólares. Cada tope muestra cuánto gastaste, cuánto queda y si estás cerca o te pasaste. Lo gastado en otra moneda se convierte con la cotización de su día. Cambiar un tope vale desde el mes en curso: los meses que ya pasaron conservan el que tenían ([ADR-0021](docs/adr/0021-modelo-de-presupuestos.md)).
 * **Alertas de presupuesto** cuando un gasto deja una categoría en el 80 % o en el 100 % de su tope: una campana con las que no leíste y un aviso en el momento. Cada umbral avisa una sola vez por mes, y solo el mes en curso. El aviso guarda lo que había al dispararse, aunque después cambie el tope ([ADR-0022](docs/adr/0022-alertas-de-presupuesto.md)).
-* **Importar movimientos desde un CSV** del banco. Elegís cómo está escrito (separador, codificación, formato de montos y fechas) y qué columna es cada cosa, con el monto en una columna o en débito y crédito. Antes de guardar ves todo: lo que ya importaste queda afuera, lo que se parece a algo cargado a mano se marca, y una línea que no se entiende se informa en lugar de adivinarse. Reimportar el mismo archivo no duplica nada ([ADR-0023](docs/adr/0023-modelo-de-importacion.md)).
+* **Importar movimientos desde un CSV** del banco. Elegís cómo está escrito (separador, codificación, formato de montos y fechas) y qué columna es cada cosa, con el monto en una columna o en débito y crédito. Antes de guardar ves todo: lo que ya importaste queda afuera, lo que se parece a algo cargado a mano se marca, y una línea que no se entiende, o con un monto de un billón o más, se informa en lugar de adivinarse. Reimportar el mismo archivo no duplica nada ([ADR-0023](docs/adr/0023-modelo-de-importacion.md)).
 * **Importar el resumen PDF de Banco Macro**, tal como lo baja la app. Débitos y créditos se leen de su columna, y nada entra si las líneas no cierran con el saldo de cada renglón y con los totales del resumen. Un resumen escaneado, de otra moneda o con dos cuentas se rechaza diciendo por qué ([ADR-0023](docs/adr/0023-modelo-de-importacion.md)). El PDF se lee en un proceso aparte con tope de memoria, CPU y tiempo: un archivo armado para inflarse al abrirse no puede tumbar el servidor ([ADR-0031](docs/adr/0031-pdf-en-proceso-aislado.md)).
 * **Reglas de categoría al importar:** en la vista previa podés recordar "si dice COTO, es Supermercado", y las próximas importaciones lo aplican solas. Si coinciden dos reglas gana la más específica, y cada categoría propuesta dice qué regla la eligió ([ADR-0024](docs/adr/0024-reglas-de-categoria.md)).
 * **Filtros por categoría y por texto**, que se comparten en la dirección. La búsqueda no distingue tildes ni mayúsculas: "panaderia" encuentra "Panadería".
@@ -119,14 +119,15 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 
 | Qué | Cuánto | Cómo se verifica |
 | --- | --- | --- |
-| Tests del backend | 1414: dominio, casos de uso, API e integración contra PostgreSQL | En cada cambio, en la CI |
+| Tests del backend | 1437: dominio, casos de uso, API e integración contra PostgreSQL | En cada cambio, en la CI |
 | Cobertura del backend | 98 % | La CI falla por debajo del mínimo |
-| Tests del frontend | 452, con axe-core en las pantallas | En cada cambio, en la CI |
+| Tests del frontend | 453, con axe-core en las pantallas | En cada cambio, en la CI |
 | Accesibilidad de cada pantalla | Las 22 pantallas pasan axe-core con las reglas de WCAG 2.2 A y AA, contraste incluido, en los dos temas, en el celular y en el monitor | En cada cambio, en un navegador de verdad contra el build de producción |
 | Pruebas de extremo a extremo | 155 en Chromium, de 360 a 1440 px y en los dos idiomas | Contra el build de producción ([ADR-0013](docs/adr/0013-pruebas-de-extremo-a-extremo.md)) |
 | Flujos críticos | 4, sin nada simulado: registrarse y volver a entrar, abrir una cuenta y registrar un gasto, probar la demo, y activar la verificación en dos pasos y entrar con el código | Contra el entorno completo de `docker compose`, en cada cambio |
 | Dashboard con 50.000 movimientos | p95 de 123 ms, con un límite de 300 ms | Una prueba lo mide en cada cambio y deja el número en el resumen de la corrida |
 | Carga del ingreso en un celular con 4G lenta | Rendimiento 97, LCP 2,5 s, CLS 0,02 y 227 kB de JavaScript, con límites de 90, 3 s, 0,1 y 250 kB | Lighthouse en cada cambio; la CI falla si se pasa un límite ([ADR-0046](docs/adr/0046-presupuesto-de-rendimiento.md)) |
+| Archivos importados al azar | Los lectores de CSV y de PDF reciben archivos generados por Hypothesis y solo pueden responder con un extracto o con un error con su código, nunca con un 500 | En cada cambio, en la CI ([ADR-0047](docs/adr/0047-tope-de-montos-guardados.md)) |
 | Una cuenta demo | 127 filas y 34 kB | Una prueba falla si pasa de 100 kB |
 | Acceso a datos ajenos | Ningún endpoint lo permite | Una prueba recorre todas las rutas: sin sesión dan 401, con recursos de otra persona dan 404 |
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
@@ -134,7 +135,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Seguridad de la cadena de suministro | OpenSSF Scorecard: acciones fijadas, permisos del token, protección de main, revisión, dependencias y firmas, con un puntaje de 0 a 10 | En cada cambio a main y una vez por semana; el resultado se publica firmado (insignia de arriba) y los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
-| Decisiones | 46 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
+| Decisiones | 47 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
 Los números de tiempo son de una corrida local; los de la CI quedan en cada corrida.
 
