@@ -122,4 +122,6 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   OTLP con una lista blanca de atributos: no sale ningún dato personal (ADR-0042)
 * [x] Alertas operativas por email desde Grafana Cloud: errores 5xx y lentitud sobre las
   métricas de las trazas, y un chequeo externo de disponibilidad (ADR-0044)
+* [x] Accesibilidad de páginas enteras: axe-core con WCAG 2.2 A y AA en cada pantalla,
+  con el contraste real de los dos temas, en Playwright
 * Notificaciones por email

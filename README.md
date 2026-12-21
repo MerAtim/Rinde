@@ -122,7 +122,8 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Tests del backend | 1350: dominio, casos de uso, API e integración contra PostgreSQL | En cada cambio, en la CI |
 | Cobertura del backend | 98 % | La CI falla por debajo del mínimo |
 | Tests del frontend | 405, con axe-core en las pantallas | En cada cambio, en la CI |
-| Pruebas de extremo a extremo | 67 en Chromium, de 360 a 1440 px y en los dos idiomas | Contra el build de producción ([ADR-0013](docs/adr/0013-pruebas-de-extremo-a-extremo.md)) |
+| Accesibilidad de cada pantalla | Las 22 pantallas pasan axe-core con las reglas de WCAG 2.2 A y AA, contraste incluido, en los dos temas, en el celular y en el monitor | En cada cambio, en un navegador de verdad contra el build de producción |
+| Pruebas de extremo a extremo | 155 en Chromium, de 360 a 1440 px y en los dos idiomas | Contra el build de producción ([ADR-0013](docs/adr/0013-pruebas-de-extremo-a-extremo.md)) |
 | Flujos críticos | 4, sin nada simulado: registrarse y volver a entrar, abrir una cuenta y registrar un gasto, probar la demo, y activar la verificación en dos pasos y entrar con el código | Contra el entorno completo de `docker compose`, en cada cambio |
 | Dashboard con 50.000 movimientos | p95 de 123 ms, con un límite de 300 ms | Una prueba lo mide en cada cambio y deja el número en el resumen de la corrida |
 | Una cuenta demo | 127 filas y 34 kB | Una prueba falla si pasa de 100 kB |
