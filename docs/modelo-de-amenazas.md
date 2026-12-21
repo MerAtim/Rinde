@@ -183,6 +183,7 @@ Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerrarí
 
 * Los controles de la API tienen tests que fallan si se rompen. Los de alcance global (CSRF, IDOR y control de origen) recorren todas las rutas en lugar de una lista escrita a mano.
 * CodeQL, la auditoría de dependencias, Trivy y gitleaks corren solos.
+* OpenSSF Scorecard revisa cada semana las prácticas de la cadena de suministro (acciones fijadas, permisos, protección de main, firmas) y publica el puntaje.
 * Cada despliegue verifica las firmas de la imagen antes de tocar la base; si no coinciden, frena ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)).
 * Grafana Cloud avisa por email si la API da errores, se pone lenta o no responde ([docs/alertas-operativas.md](alertas-operativas.md)).
 * El registro de seguridad se revisa solo cada hora, y si no se puede leer también se avisa ([docs/alertas-de-seguridad.md](alertas-de-seguridad.md)).
