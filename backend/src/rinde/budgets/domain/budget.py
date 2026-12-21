@@ -77,6 +77,7 @@ class BudgetLimit:
             raise BudgetCurrencyNotAllowedError
         if not self.limit.is_positive:
             raise BudgetAmountInvalidError
+        self.limit.ensure_storable()
 
 
 def latest_in(history: Iterable[BudgetLimit], month: date) -> dict[UUID, BudgetLimit]:

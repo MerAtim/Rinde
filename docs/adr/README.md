@@ -48,3 +48,4 @@
 | [0044](0044-alertas-operativas.md) | Alertas operativas en Grafana Cloud, sobre métricas de las trazas y un chequeo externo | Aceptado | 2026-12-20 |
 | [0045](0045-licencia-mit.md) | Licencia MIT | Aceptado | 2026-12-21 |
 | [0046](0046-presupuesto-de-rendimiento.md) | Presupuesto de rendimiento con Lighthouse CI y letras de reserva ajustadas | Aceptado | 2026-12-21 |
+| [0047](0047-tope-de-montos-guardados.md) | Tope de los montos que se guardan y pruebas de propiedades en la importación | Aceptado | 2026-12-21 |

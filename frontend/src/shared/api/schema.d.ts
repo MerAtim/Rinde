@@ -1783,6 +1783,7 @@ export interface components {
       | "LINE_AMOUNT_ZERO"
       | "LINE_DEBIT_AND_CREDIT"
       | "LINE_AMOUNT_TOO_PRECISE"
+      | "LINE_AMOUNT_TOO_LARGE"
       | "LINE_DATE_IN_FUTURE";
     /**
      * LineStatus

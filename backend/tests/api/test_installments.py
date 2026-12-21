@@ -174,10 +174,18 @@ def test_the_same_key_returns_the_same_plan(client: TestClient) -> None:
         ({"total": "0.02"}, "INSTALLMENT_AMOUNT_TOO_SMALL"),
         ({"first_on": "2026-12-01"}, "TRANSACTION_DATE_IN_FUTURE"),
         ({"total": "10.001"}, None),
+        ({"total": "1000000000000.00"}, "AMOUNT_TOO_LARGE"),
         ({"count": 1}, None),
         ({"count": 49}, None),
     ],
-    ids=["no alcanza un centavo", "fecha futura", "mas decimales", "una cuota", "49 cuotas"],
+    ids=[
+        "no alcanza un centavo",
+        "fecha futura",
+        "mas decimales",
+        "un billón",
+        "una cuota",
+        "49 cuotas",
+    ],
 )
 def test_an_invalid_purchase_is_rejected_with_a_stable_code(
     client: TestClient, overrides: dict[str, Any], code: str | None

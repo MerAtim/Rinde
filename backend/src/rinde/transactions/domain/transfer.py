@@ -59,6 +59,8 @@ class TransferDraft:
     def check(self, route: TransferRoute, at: datetime) -> None:
         if not self.sent.is_positive or not self.received.is_positive:
             raise TransferAmountNotPositiveError
+        self.sent.ensure_storable()
+        self.received.ensure_storable()
         if self.sent.currency is not route.origin.currency:
             raise TransferCurrencyMismatchError
         if self.received.currency is not route.destination.currency:
@@ -87,6 +89,8 @@ class Transfer:
         # de la base. La dirección la dan origen y destino, nunca el signo.
         if not self.sent.is_positive or not self.received.is_positive:
             raise TransferAmountNotPositiveError
+        self.sent.ensure_storable()
+        self.received.ensure_storable()
         if self.from_account_id == self.to_account_id:
             raise TransferSameAccountError
 

@@ -32,6 +32,7 @@ const AMOUNT_ERRORS: readonly FormErrorCode[] = [
   "AMOUNT_REQUIRED",
   "AMOUNT_INVALID",
   "AMOUNT_TOO_PRECISE",
+  "AMOUNT_TOO_LARGE",
   "BUDGET_AMOUNT_INVALID",
 ];
 const CATEGORY_ERRORS: readonly FormErrorCode[] = [

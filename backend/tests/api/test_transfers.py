@@ -160,6 +160,19 @@ class TestValidacion:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         assert response.json()["code"] == "TRANSFER_AMOUNT_NOT_POSITIVE"
 
+    def test_un_monto_que_no_entra_en_la_base_se_rechaza(self, signed_in: TestClient) -> None:
+        banco, efectivo = _account(signed_in), _account(signed_in)
+        enorme = "1000000000000.00"
+
+        response = signed_in.post(
+            "/api/transfers",
+            json=_body(banco, efectivo, sent=enorme, received=enorme),
+            headers=CSRF,
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert response.json()["code"] == "AMOUNT_TOO_LARGE"
+
     def test_una_cuenta_inexistente_se_informa_como_no_encontrada(
         self, signed_in: TestClient
     ) -> None:

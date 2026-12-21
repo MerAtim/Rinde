@@ -57,8 +57,23 @@ class AmountTooPreciseError(DomainError):
     code = "AMOUNT_TOO_PRECISE"
 
 
+class AmountTooLargeError(DomainError):
+    code = "AMOUNT_TOO_LARGE"
+
+
 class CurrencyMismatchError(DomainError):
     code = "CURRENCY_MISMATCH"
+
+
+MAX_STORED_AMOUNT = Decimal(10) ** 12
+"""Un monto que se guarda es menor que un billón (ADR-0047).
+
+Las columnas de montos son NUMERIC(20, 8): de veinte cifras, ocho son
+decimales y quedan doce enteras. El tope se controla acá, antes de la base,
+para que un monto de más sea un error con su código y no un 500. Las sumas y
+conversiones calculadas no lo tienen: el total de un año puede pasarlo sin que
+nada esté mal.
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +132,11 @@ class Money:
     @property
     def is_positive(self) -> bool:
         return self.amount > 0
+
+    def ensure_storable(self) -> None:
+        """Lo llama toda entidad que guarda el monto, junto a sus otras reglas."""
+        if abs(self.amount) >= MAX_STORED_AMOUNT:
+            raise AmountTooLargeError
 
     def _same_currency(self, other: Money) -> None:
         if self.currency is not other.currency:

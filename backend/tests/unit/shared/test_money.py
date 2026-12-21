@@ -7,6 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from rinde.shared.domain.money import (
+    AmountTooLargeError,
     AmountTooPreciseError,
     Currency,
     CurrencyMismatchError,
@@ -99,6 +100,25 @@ def test_non_finite_amounts_are_rejected(amount: str) -> None:
 def test_an_amount_too_large_for_decimal_arithmetic_is_rejected() -> None:
     with pytest.raises(InvalidAmountError):
         Money(Decimal("1e40"), Currency.ARS)
+
+
+@pytest.mark.parametrize("amount", ["999999999999.99", "-999999999999.99", "0.00"])
+def test_an_amount_under_a_trillion_can_be_stored(amount: str) -> None:
+    Money(Decimal(amount), Currency.ARS).ensure_storable()
+
+
+@pytest.mark.parametrize("amount", ["1000000000000.00", "-1000000000000.00"])
+def test_a_trillion_does_not_fit_the_column(amount: str) -> None:
+    # NUMERIC(20, 8) deja doce cifras enteras (ADR-0047).
+    with pytest.raises(AmountTooLargeError):
+        Money(Decimal(amount), Currency.ARS).ensure_storable()
+
+
+def test_a_calculated_total_can_pass_the_storage_limit() -> None:
+    """El tope es de lo que se guarda: una suma sigue siendo un `Money` válido."""
+    half = Money(Decimal("600000000000.00"), Currency.ARS)
+
+    assert (half + half).amount == Decimal("1200000000000.00")
 
 
 @pytest.mark.parametrize(

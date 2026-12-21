@@ -143,6 +143,22 @@ def test_upload_shows_a_preview_with_errors_and_suggestions(client: TestClient) 
     assert client.get(f"/api/imports/{batch['id']}").json() == batch
 
 
+def test_an_amount_that_does_not_fit_is_a_line_error_and_not_a_500(client: TestClient) -> None:
+    account = _account(client)
+    content = (
+        "Fecha;Descripción;Débito;Crédito\n"
+        f"03/11/2026;ENORME;{'9' * 30},00;\n"
+        "05/11/2026;HABERES;;250.000,00\n"
+    ).encode("cp1252")
+
+    response = _upload(client, account, content)
+
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    batch = response.json()
+    assert [line["number"] for line in batch["lines"]] == [3]
+    assert batch["errors"] == [{"line": 2, "problem": "LINE_AMOUNT_TOO_LARGE"}]
+
+
 def test_confirming_registers_the_movements_once(client: TestClient) -> None:
     account = _account(client)
     batch = _upload(client, account).json()

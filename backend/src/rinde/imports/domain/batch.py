@@ -22,7 +22,7 @@ from hashlib import sha256
 from uuid import UUID
 
 from rinde.imports.domain.statement import LineError, LineProblem, ParsedLine, Statement
-from rinde.shared.domain.money import Currency
+from rinde.shared.domain.money import MAX_STORED_AMOUNT, Currency
 from rinde.shared.domain.text import fold
 
 BATCH_TTL = timedelta(hours=24)
@@ -139,6 +139,11 @@ def classify(
     errors = list(statement.errors)
     latest = today + FUTURE_TOLERANCE
     for line, fingerprint in zip(statement.lines, hashes, strict=True):
+        # Antes de redondear: un monto de treinta cifras ni siquiera se puede
+        # redondear, y uno de trece no entra en la base (ADR-0047).
+        if abs(line.signed_amount) >= MAX_STORED_AMOUNT:
+            errors.append(LineError(line.number, LineProblem.AMOUNT_TOO_LARGE))
+            continue
         if line.signed_amount != line.signed_amount.quantize(currency.quantum):
             errors.append(LineError(line.number, LineProblem.AMOUNT_TOO_PRECISE))
             continue
