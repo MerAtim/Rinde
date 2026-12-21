@@ -46,3 +46,4 @@
 | [0042](0042-trazas-con-opentelemetry.md) | Trazas con OpenTelemetry, exportadas por OTLP con una lista blanca de atributos | Aceptado | 2026-12-19 |
 | [0043](0043-sbom-y-firma-de-la-imagen.md) | SBOM y firma de la imagen de la API con atestaciones de GitHub | Aceptado | 2026-12-19 |
 | [0044](0044-alertas-operativas.md) | Alertas operativas en Grafana Cloud, sobre métricas de las trazas y un chequeo externo | Aceptado | 2026-12-20 |
+| [0045](0045-licencia-mit.md) | Licencia MIT | Aceptado | 2026-12-21 |

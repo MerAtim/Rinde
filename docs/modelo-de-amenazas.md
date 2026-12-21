@@ -178,6 +178,14 @@ Ordenados por prioridad. Cada uno dice por qué se acepta hoy y qué lo cerrarí
 5. **Una sola instancia gratuita en Render.** Un ataque de volumen que pase Cloudflare la satura ([ADR-0005](adr/0005-hosting-gratuito.md)). Para que no se duerma, el Worker la llama cada 10 minutos, lo que depende de que Render siga admitiendo ese uso del plan gratuito; si su borde vuelve a pedir un desafío, la app queda sin servicio hasta que se levante ([ADR-0036](adr/0036-mantener-despierta-la-api.md)). Se acepta porque Rinde no mueve dinero. **Lo cierra:** una instancia paga.
 6. **La clave privada de los respaldos depende de una sola persona.** Está en su gestor de contraseñas. Si la pierde, los respaldos no se abren. **Lo cierra:** una segunda copia offline, guardada en otro lugar.
 7. **La imagen se firma en el mismo job que la construye** (nivel 2 de SLSA, no 3). Un paso comprometido de ese job podría firmar algo propio. El job corre solo en `main`, con acciones fijadas por SHA, y la verificación exige ese workflow y ese commit ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)). **Lo cierra:** construir y firmar en un workflow reutilizable aislado.
+8. **Ningún cambio lo revisa una segunda persona.** Rinde lo desarrolla una sola persona, y GitHub no permite aprobar un PR propio. Por eso `main` no exige aprobaciones ni revisión de `CODEOWNERS`. OpenSSF Scorecard lo marca en `Code-Review` (0) y en `Branch-Protection` (4). El resto de la protección sí está activa: solo se entra por PR, con la CI en verde y la rama al día, sin push forzado ni borrado, y sin excepciones para la administración ([ADR-0004](adr/0004-estrategia-de-ramas.md)). Cada PR pasa por CodeQL, la auditoría de dependencias, Trivy, gitleaks y las pruebas. **Lo cierra:** sumar al menos una persona con permiso de revisión y exigir una aprobación.
+
+### Otros chequeos de Scorecard por debajo de 10
+
+* **`Contributors` (0):** mide cuántas organizaciones aportan código. Con una sola persona no hay forma de subirlo.
+* **`CII-Best-Practices` (0):** pide completar el cuestionario de la insignia de OpenSSF Best Practices. Queda pendiente; buena parte de lo que pregunta ya está cubierto y documentado acá.
+* **`Fuzzing` (0):** pide fuzzing continuo (probar con entradas generadas al azar). Se deja de lado porque la entrada no confiable ya se valida en el borde con Pydantic, y el parser más expuesto, el de los PDF importados, corre aislado con topes de memoria, CPU y tiempo ([ADR-0031](adr/0031-pdf-en-proceso-aislado.md)).
+* **`Signed-Releases` (no aplica):** Rinde no publica versiones; lo que se despliega, la imagen, ya va firmada ([ADR-0043](adr/0043-sbom-y-firma-de-la-imagen.md)).
 
 ## Cómo sabemos que funciona
 
