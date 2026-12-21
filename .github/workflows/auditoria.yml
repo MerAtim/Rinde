@@ -64,8 +64,13 @@ jobs:
     name: Imágenes
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Las mismas variables de prueba que el job Contenedores de ci.yml:
+    # docker-compose.yml exige cada una y sin ellas ni siquiera construye.
     env:
       POSTGRES_PASSWORD: soloparaci
+      POSTGRES_API_PASSWORD: soloparaciapi
+      # 32 bytes en Base64 URL, fijos y a la vista: solo cifran datos de prueba.
+      RINDE_TWO_FACTOR_KEY: solo-para-ci-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     steps:
       - name: Obtener el código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
