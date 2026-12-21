@@ -78,7 +78,19 @@ class TestMontos:
     @pytest.mark.parametrize(
         "raw",
         # Separadores fuera de lugar: adivinar podría correr la coma.
-        ["1.23,4", "12.34", "1,234.56", "", "abc", "1,2,3", "--5", "=1+1", "1e5"],
+        # Y dígitos de otro alfabeto, que un extracto argentino nunca trae.
+        [
+            "1.23,4",
+            "12.34",
+            "1,234.56",
+            "",
+            "abc",
+            "1,2,3",
+            "--5",
+            "=1+1",
+            "1e5",
+            "\u0661\u0662\u0663,\u0664\u0665",
+        ],
     )
     def test_lo_dudoso_no_se_adivina(self, raw: str) -> None:
         assert parse_amount(raw, DecimalMark.COMMA) is None
@@ -100,7 +112,17 @@ class TestFechas:
     def test_iso(self) -> None:
         assert parse_date("2026-10-15", DateOrder.ISO) == date(2026, 10, 15)
 
-    @pytest.mark.parametrize("raw", ["31/02/2026", "2026-10-15", "15/10", "hoy", ""])
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "31/02/2026",
+            "2026-10-15",
+            "15/10",
+            "hoy",
+            "",
+            "\u0661\u0665/\u0661\u0660/\u0662\u0660\u0662\u0666",
+        ],
+    )
     def test_lo_que_no_es_una_fecha(self, raw: str) -> None:
         assert parse_date(raw, DateOrder.DAY_MONTH_YEAR) is None
 
