@@ -214,6 +214,7 @@ def test_removing_keeps_the_past_and_a_second_removal_is_not_found(
         ({"amount": "-10.00", "currency": "ARS"}, "BUDGET_AMOUNT_INVALID"),
         ({"amount": "0.10000000", "currency": "BTC"}, "BUDGET_CURRENCY_NOT_ALLOWED"),
         ({"amount": "10.001", "currency": "ARS"}, "AMOUNT_TOO_PRECISE"),
+        ({"amount": "1000000000000.00", "currency": "ARS"}, "AMOUNT_TOO_LARGE"),
     ],
 )
 def test_rejects_an_invalid_limit_with_a_stable_code(

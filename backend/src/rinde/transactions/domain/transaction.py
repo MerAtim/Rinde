@@ -76,6 +76,7 @@ class Draft:
     def check(self, currency: Currency, at: datetime) -> None:
         if not self.money.is_positive:
             raise TransactionAmountNotPositiveError
+        self.money.ensure_storable()
         if self.money.currency is not currency:
             raise TransactionCurrencyMismatchError
         if self.category.kind is not self.kind:
@@ -130,6 +131,7 @@ class Transaction:
         # En todo movimiento, no solo al registrarlo: también en el que se lee de la base.
         if not self.money.is_positive:
             raise TransactionAmountNotPositiveError
+        self.money.ensure_storable()
 
     @property
     def is_deleted(self) -> bool:

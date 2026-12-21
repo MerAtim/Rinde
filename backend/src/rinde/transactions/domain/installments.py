@@ -69,6 +69,7 @@ class InstallmentPlan:
             raise InstallmentCountInvalidError
         if not self.total.is_positive:
             raise TransactionAmountNotPositiveError
+        self.total.ensure_storable()
         if self.total.amount < self.total.currency.quantum * self.count:
             raise InstallmentAmountTooSmallError
 

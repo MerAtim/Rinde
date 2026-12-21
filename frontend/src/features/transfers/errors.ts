@@ -8,6 +8,7 @@ const FIELD_BY_CODE: Partial<Record<TransferErrorCode, TransferField>> = {
   RECEIVED_REQUIRED: "received",
   AMOUNT_INVALID: "sent",
   AMOUNT_TOO_PRECISE: "sent",
+  AMOUNT_TOO_LARGE: "sent",
   TRANSFER_AMOUNT_NOT_POSITIVE: "sent",
   TRANSFER_CURRENCY_MISMATCH: "sent",
   DATE_REQUIRED: "date",

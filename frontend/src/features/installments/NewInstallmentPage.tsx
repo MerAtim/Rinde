@@ -26,6 +26,7 @@ const FIELD_BY_CODE: Partial<Record<InstallmentErrorCode, Field>> = {
   AMOUNT_REQUIRED: "total",
   AMOUNT_INVALID: "total",
   AMOUNT_TOO_PRECISE: "total",
+  AMOUNT_TOO_LARGE: "total",
   TRANSACTION_AMOUNT_NOT_POSITIVE: "total",
   TRANSACTION_CURRENCY_MISMATCH: "total",
   INSTALLMENT_AMOUNT_TOO_SMALL: "total",

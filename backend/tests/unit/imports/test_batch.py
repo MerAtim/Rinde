@@ -115,6 +115,20 @@ def test_what_the_account_cannot_take_becomes_an_error() -> None:
     ]
 
 
+def test_an_amount_that_does_not_fit_is_an_error_and_not_a_crash() -> None:
+    # Treinta cifras ni siquiera se pueden redondear con la precisión de Decimal;
+    # trece ya no entran en la base (ADR-0047).
+    lines = [line(1, "-1" + "0" * 12), line(2, "9" * 30), line(3, "-999999999999.99")]
+
+    result = classify(Statement(lines, []), fingerprints(ACCOUNT, lines), state(), TODAY)
+
+    assert [item.number for item in result.lines] == [3]
+    assert result.errors == [
+        LineError(1, LineProblem.AMOUNT_TOO_LARGE),
+        LineError(2, LineProblem.AMOUNT_TOO_LARGE),
+    ]
+
+
 def test_bitcoin_takes_eight_decimals() -> None:
     lines = [line(1, "-0.00150000")]
 

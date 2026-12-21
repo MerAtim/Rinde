@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -116,6 +116,26 @@ describe("BudgetFormPage", () => {
 
     expect(await screen.findByText("El tope admite hasta dos decimales.")).toBeInTheDocument();
     expect(bodyOf(fetchMock, "PUT")).toEqual({ amount: "300000.00", currency: "ARS" });
+  });
+
+  it("un tope de un billón o más se marca en el campo del monto (ADR-0047)", async () => {
+    mockApi({
+      ...routes({ reference_currency: "USD", rate_type: "mep" }),
+      [`PUT /api/budgets/${EXPENSE_CATEGORY.id}`]: jsonResponse(422, {
+        code: "AMOUNT_TOO_LARGE",
+      }),
+    });
+    renderAt(`/budgets/${EXPENSE_CATEGORY.id}/edit`);
+    const user = userEvent.setup();
+    const amount = await screen.findByRole("textbox", { name: /Tope por mes/ });
+
+    await user.clear(amount);
+    await user.type(amount, "1000000000000");
+    await user.click(screen.getByRole("button", { name: "Guardar presupuesto" }));
+
+    await waitFor(() =>
+      expect(amount).toHaveAccessibleDescription(/El tope tiene que ser menor que un billón/),
+    );
   });
 
   it("una categoría sin tope este mes no se puede editar", async () => {

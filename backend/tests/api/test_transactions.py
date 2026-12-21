@@ -110,6 +110,7 @@ def test_an_amount_sent_as_a_number_is_rejected(signed_in: TestClient) -> None:
         ({"amount": "0.00"}, "TRANSACTION_AMOUNT_NOT_POSITIVE"),
         ({"amount": "-10.00"}, "TRANSACTION_AMOUNT_NOT_POSITIVE"),
         ({"amount": "10.999"}, "AMOUNT_TOO_PRECISE"),
+        ({"amount": "1000000000000.00"}, "AMOUNT_TOO_LARGE"),
         ({"occurred_on": "2030-01-01"}, "TRANSACTION_DATE_IN_FUTURE"),
     ],
 )

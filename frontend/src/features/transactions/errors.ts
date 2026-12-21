@@ -7,6 +7,7 @@ const FIELD_BY_CODE: Partial<Record<TransactionErrorCode, TransactionField>> = {
   AMOUNT_REQUIRED: "amount",
   AMOUNT_INVALID: "amount",
   AMOUNT_TOO_PRECISE: "amount",
+  AMOUNT_TOO_LARGE: "amount",
   TRANSACTION_AMOUNT_NOT_POSITIVE: "amount",
   TRANSACTION_CURRENCY_MISMATCH: "amount",
   DATE_REQUIRED: "date",

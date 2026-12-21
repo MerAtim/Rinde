@@ -71,6 +71,7 @@ class RecurringRule:
     def __post_init__(self) -> None:
         if not self.money.is_positive:
             raise TransactionAmountNotPositiveError
+        self.money.ensure_storable()
 
     @property
     def is_cancelled(self) -> bool:

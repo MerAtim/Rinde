@@ -175,9 +175,10 @@ def test_the_same_key_returns_the_same_rule(client: TestClient) -> None:
         ({"starts_on": "2027-09-12"}, "RECURRING_START_OUT_OF_RANGE"),
         ({"amount": "0.00"}, "TRANSACTION_AMOUNT_NOT_POSITIVE"),
         ({"amount": "1.001"}, "AMOUNT_TOO_PRECISE"),
+        ({"amount": "1000000000000.00"}, "AMOUNT_TOO_LARGE"),
         ({"kind": "income"}, "CATEGORY_KIND_MISMATCH"),
     ],
-    ids=["antes de un año", "después de un año", "cero", "centésimos", "tipo"],
+    ids=["antes de un año", "después de un año", "cero", "centésimos", "un billón", "tipo"],
 )
 def test_an_invalid_rule_is_rejected_with_a_stable_code(
     client: TestClient, overrides: dict[str, str], code: str
