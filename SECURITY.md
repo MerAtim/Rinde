@@ -34,7 +34,7 @@ No hay recompensa económica.
 
 ## Versiones con soporte
 
-Solo la versión en producción, que es la de la rama `main`. No hay versiones anteriores mantenidas.
+Solo la versión en producción, que es la de la rama `main`. Las versiones numeradas (`vX.Y.Z`, ver [CHANGELOG.md](CHANGELOG.md)) marcan hitos de esa misma rama: no se mantienen versiones anteriores ni se publican parches sobre ellas.
 
 ## Alcance
 

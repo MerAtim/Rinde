@@ -134,10 +134,11 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Acceso a datos ajenos | Ningún endpoint lo permite | Una prueba recorre todas las rutas: sin sesión dan 401, con recursos de otra persona dan 404 |
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
 | Imagen desplegada | Firmada con Sigstore, con procedencia SLSA y su SBOM en CycloneDX | El CD verifica las firmas antes de migrar; cualquiera puede verificarlas con `gh attestation verify` |
+| Versiones | Numeradas con SemVer a partir de los commits, con su [CHANGELOG](CHANGELOG.md) y el código fuente firmado en cada Release | release-please abre el PR de versión, que pasa por la CI como cualquier otro ([ADR-0048](docs/adr/0048-versiones-con-release-please.md)) |
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Seguridad de la cadena de suministro | OpenSSF Scorecard: acciones fijadas, permisos del token, protección de main, revisión, dependencias y firmas, con un puntaje de 0 a 10 | En cada cambio a main y una vez por semana; el resultado se publica firmado (insignia de arriba) y los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
-| Decisiones | 47 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
+| Decisiones | 48 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
 Los números de tiempo son de una corrida local; los de la CI quedan en cada corrida.
 
@@ -180,6 +181,8 @@ La aplicación queda en http://localhost:8080 y el estado de la API en http://lo
 ## En producción
 
 Se publica automáticamente al integrar en `main` ([ADR-0005](docs/adr/0005-hosting-gratuito.md)): frontend en Cloudflare Workers, API en Render y PostgreSQL en Neon, todo en planes gratuitos. La imagen que se despliega es la misma que pasó el escaneo de vulnerabilidades, y va firmada con su lista de componentes (SBOM): antes de migrar, el CD comprueba que la firmó este workflow, desde `main` y con ese commit, y si no, frena ([ADR-0043](docs/adr/0043-sbom-y-firma-de-la-imagen.md), que explica cómo verificarla).
+
+Las versiones numeradas marcan hitos de esa misma rama. En cada integración, release-please abre o actualiza un PR con la versión siguiente y el [CHANGELOG](CHANGELOG.md), calculados a partir de los commits: un `fix` sube el parche, un `feat` sube la versión menor. Al integrar ese PR se crean el tag y la Release, con el código fuente firmado. El PR lo abre una GitHub App propia y no `GITHUB_TOKEN`, para que pase por la CI como cualquier otro ([ADR-0048](docs/adr/0048-versiones-con-release-please.md), que explica también cómo verificar la firma).
 
 La API se conecta a Neon con `rinde_api`, un rol que lee y escribe filas y nada más: no puede cambiar tablas ni tocar la auditoría. Las migraciones corren aparte, con el dueño del esquema (`RINDE_MIGRATIONS_DATABASE_URL`, que Render no tiene), y en cada despliegue se vuelven a aplicar los permisos de `rinde_api` ([ADR-0037](docs/adr/0037-rol-de-la-base-para-la-api.md), que explica también cómo ponerlo en marcha y rotar la contraseña).
 

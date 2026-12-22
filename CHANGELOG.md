@@ -1,0 +1,7 @@
+# Registro de cambios
+
+Lo escribe release-please a partir de los commits: las funcionalidades, las correcciones, el rendimiento y las reversiones. Cada versión tiene su tag y su Release firmada en GitHub ([ADR-0048](docs/adr/0048-versiones-con-release-please.md)).
+
+## 0.1.0
+
+Versión de trabajo, desplegada en forma continua antes de numerar las versiones y sin tag. Reúne todas las fases del [roadmap](docs/roadmap.md); el detalle está en el historial de commits y en los [ADR](docs/adr/README.md).
