@@ -40,6 +40,9 @@ jobs:
           private-key: ${{ secrets.VERSIONES_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          # release-please reconoce su PR integrado por la etiqueta
+          # `autorelease: pending`, y las etiquetas son de la API de issues.
+          permission-issues: write
 
       - name: Abrir o actualizar el PR de versión, o publicar la Release
         id: release
