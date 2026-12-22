@@ -10,14 +10,16 @@ set -euo pipefail
 raiz="$(git rev-parse --show-toplevel)"
 
 # Se audita el lockfile exportado con hashes y no el entorno instalado: es lo
-# que se va a instalar de verdad, incluidos los grupos de desarrollo.
+# que se va a instalar de verdad, incluidos los grupos de desarrollo. Los
+# avisos sin versión corregida se aceptan uno por uno, con motivo y fecha de
+# revisión, en backend/audit-exceptions.json.
 backend() {
   cd "$raiz/backend"
   local requisitos
   requisitos="$(mktemp)"
   trap 'rm -f "$requisitos"' RETURN
   uv export --locked --all-groups --no-emit-project --format requirements-txt > "$requisitos"
-  uv run pip-audit --strict --disable-pip --require-hashes -r "$requisitos"
+  uv run python "$raiz/scripts/pip-audit.py" audit-exceptions.json "$requisitos"
 }
 
 # npm audit no deja ignorar un aviso puntual. Los que no tienen versión

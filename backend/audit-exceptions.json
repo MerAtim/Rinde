@@ -1,0 +1,8 @@
+[
+  {
+    "id": "GHSA-rr9w-vmjp-9cg9",
+    "package": "pillow",
+    "reason": "Sin versión corregida. La falla está en ImageMath (división y módulo con -1 sobre una imagen de modo I). Pillow llega solo como dependencia de pdfplumber, y ni Rinde ni pdfplumber usan ImageMath. Aun si se usara, el lector de PDF corre en un proceso aislado (ADR-0031): un cierre abrupto no tumba la API.",
+    "review_by": "2027-01-21"
+  }
+]

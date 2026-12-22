@@ -293,11 +293,14 @@ y la auditoría diaria (`.github/workflows/auditoria.yml`). La auditoría corre
 todos los días sobre `main`; si encuentra algo abre un issue, y lo cierra cuando
 todo vuelve a estar en verde.
 
-Un aviso del frontend sin versión corregida deja la CI en rojo sin ninguna acción
-posible, y `npm audit` no permite ignorar uno solo. Esos avisos se aceptan de a
-uno en `frontend/audit-exceptions.json`, con el motivo y una fecha de revisión.
-El chequeo falla si aparece un aviso que no está en la lista, si una excepción
-vence o si una ya no hace falta. Hoy no hay ninguna vigente.
+Un aviso sin versión corregida deja la CI en rojo sin ninguna acción posible.
+`npm audit` no permite ignorar uno solo, y `pip-audit --ignore-vuln` ignora para
+siempre, sin vencimiento. Por eso esos avisos se aceptan de a uno en
+`frontend/audit-exceptions.json` y `backend/audit-exceptions.json`, con el motivo
+y una fecha de revisión. El chequeo falla si aparece un aviso que no está en la
+lista, si una excepción vence o si una ya no hace falta. Hoy hay una vigente en el
+backend: GHSA-rr9w-vmjp-9cg9 en pillow, que llega por pdfplumber y afecta a una
+función (`ImageMath`) que nadie usa.
 
 Cuando una vulnerabilidad está en una dependencia transitiva y el paquete que la
 trae todavía no admite la versión corregida, se fuerza con `overrides` en
