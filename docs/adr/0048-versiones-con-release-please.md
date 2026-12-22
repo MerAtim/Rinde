@@ -29,7 +29,7 @@ Restricciones:
 
 | Opción | A favor | En contra |
 |---|---|---|
-| D. Una GitHub App propia, solo para versiones | Instalada solo en este repositorio, con permisos de contenido y PR; sus tokens duran una hora; se revoca sin tocar nada más | Una App y una clave privada más que cuidar |
+| D. Una GitHub App propia, solo para versiones | Instalada solo en este repositorio, con permisos de contenido, PR e issues (release-please reconoce su PR por una etiqueta); sus tokens duran una hora; se revoca sin tocar nada más | Una App y una clave privada más que cuidar |
 | E. Reusar la App del auto-merge (ADR-0015) | Nada nuevo que crear | Su clave es secreto de Dependabot y no llega a este workflow; mezcla dos usos en una sola identidad |
 | F. Un token personal (PAT) | Rápido | Atado a una persona, vence y las acciones aparecen como suyas |
 
