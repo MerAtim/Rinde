@@ -2,6 +2,8 @@
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MerAtim/Rinde/badge)](https://scorecard.dev/viewer/?uri=github.com/MerAtim/Rinde)
 
+**Español** · [English](README.en.md)
+
 Aplicación web de finanzas personales para Argentina y LatAm. Responde una pregunta concreta: ¿me rinde el sueldo?
 
 ## Probalo
