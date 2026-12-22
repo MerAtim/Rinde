@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "initial-version": "1.0.0",
+  "bootstrap-sha": "f5e4ec8bacba161a638e8d55247e7b2becc1f361",
+  "pull-request-title-pattern": "chore: publicar la versión ${version}",
+  "pull-request-header": "Versión preparada por release-please a partir de los commits. Al integrar este PR se crean el tag y la Release firmada (ADR-0048).",
+  "pull-request-footer": "Los lockfiles y el contrato de la API los sincroniza el workflow de versiones en un commit aparte.",
+  "changelog-sections": [
+    { "type": "feat", "section": "Funcionalidades" },
+    { "type": "fix", "section": "Correcciones" },
+    { "type": "perf", "section": "Rendimiento" },
+    { "type": "revert", "section": "Reversiones" },
+    { "type": "docs", "section": "Documentación", "hidden": true },
+    { "type": "refactor", "section": "Refactorización", "hidden": true },
+    { "type": "test", "section": "Pruebas", "hidden": true },
+    { "type": "build", "section": "Construcción", "hidden": true },
+    { "type": "ci", "section": "Integración continua", "hidden": true },
+    { "type": "chore", "section": "Mantenimiento", "hidden": true },
+    { "type": "style", "section": "Estilo", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "extra-files": [
+        { "type": "toml", "path": "backend/pyproject.toml", "jsonpath": "$.project.version" },
+        { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}

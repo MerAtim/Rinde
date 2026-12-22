@@ -51,8 +51,9 @@ flowchart LR
 * Property based tests with Hypothesis feed random files to the CSV and PDF importers.
 * CodeQL, dependency audits, Trivy image scanning, gitleaks and OpenSSF Scorecard. The deployed image is signed with Sigstore, with SLSA provenance and a CycloneDX SBOM, and CD verifies the signature before migrating.
 * Daily encrypted database backups, each restored into an empty database before being kept.
+* Numbered releases (SemVer) computed from the commits by release-please, each with its [changelog](CHANGELOG.md) entry and a Sigstore signed source archive.
 * A STRIDE [threat model](docs/modelo-de-amenazas.md) with accepted risks and what would close them.
-* 47 [architecture decision records](docs/adr/README.md), each with its alternatives and trade-offs.
+* 48 [architecture decision records](docs/adr/README.md), each with its alternatives and trade-offs.
 
 Vulnerabilities are reported privately, as explained in [SECURITY.md](SECURITY.md).
 

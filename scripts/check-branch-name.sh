@@ -7,8 +7,10 @@ export LC_ALL=C
 
 rama="${1:?Falta el nombre de la rama}"
 
+# Las ramas de bots usan el nombre que fija cada herramienta, sin opción para
+# cambiarlo: Dependabot y el PR de versión de release-please (ADR-0048).
 case "$rama" in
-  main | dependabot/*) exit 0 ;;
+  main | dependabot/* | release-please--branches--main | release-please--branches--main--components--*) exit 0 ;;
 esac
 
 tipos='funcionalidad|correccion|refactor|rendimiento|pruebas|documentacion|ci|mantenimiento'
