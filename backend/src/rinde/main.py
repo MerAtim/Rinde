@@ -1,7 +1,7 @@
 """Raíz de composición: arma la aplicación y conecta cada puerto con su adaptador."""
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import timedelta
 from importlib.metadata import version
 
@@ -280,13 +280,17 @@ def create_app(  # noqa: PLR0913, PLR0915
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
-        if http_client is not None:
-            await http_client.aclose()
-        if engine is not None:
-            await engine.dispose()
-        if tracing is not None:
-            tracing.shutdown()
+        # El cierre corre aunque la aplicación se detenga por un error, y cada
+        # paso corre aunque falle el anterior. Se registran al revés del orden
+        # en que se cierran: el cliente HTTP, la base y por último las trazas.
+        async with AsyncExitStack() as cleanup:
+            if tracing is not None:
+                cleanup.callback(tracing.shutdown)
+            if engine is not None:
+                cleanup.push_async_callback(engine.dispose)
+            if http_client is not None:
+                cleanup.push_async_callback(http_client.aclose)
+            yield
 
     # En producción no se publica la documentación interactiva: menos superficie de ataque.
     docs_enabled = not config.is_production
