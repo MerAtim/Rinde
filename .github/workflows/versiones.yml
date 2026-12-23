@@ -58,8 +58,11 @@ jobs:
       - name: Obtener la rama del PR de versión
         if: steps.release.outputs.pr
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # El nombre va fijo y no se toma de la salida del PR: así la rama que
+        # se descarga no depende de datos de un PR (CodeQL, checkout de código
+        # no confiable). Es el nombre que release-please usa siempre para main.
         with:
-          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          ref: release-please--branches--main
           persist-credentials: false
 
       - name: Instalar uv
@@ -92,7 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           APP_SLUG: ${{ steps.token.outputs.app-slug }}
-          RAMA: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          RAMA: release-please--branches--main
         run: |
           if git diff --quiet; then
             echo "Los lockfiles ya estaban al día."
