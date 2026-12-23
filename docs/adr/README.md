@@ -50,3 +50,4 @@
 | [0046](0046-presupuesto-de-rendimiento.md) | Presupuesto de rendimiento con Lighthouse CI y letras de reserva ajustadas | Aceptado | 2026-12-21 |
 | [0047](0047-tope-de-montos-guardados.md) | Tope de los montos que se guardan y pruebas de propiedades en la importación | Aceptado | 2026-12-21 |
 | [0048](0048-versiones-con-release-please.md) | Versiones numeradas con release-please y una GitHub App propia | Aceptado | 2026-12-22 |
+| [0049](0049-fuzzing-con-atheris.md) | Fuzzing de la importación con Atheris, en Python 3.14 | Aceptado | 2026-12-23 |

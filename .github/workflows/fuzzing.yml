@@ -1,0 +1,91 @@
+# Fuzzing de los lectores de la importación con Atheris (ADR-0049).
+#
+# Los archivos que sube el usuario son la entrada menos confiable de la app. Los
+# tests de propiedades (ADR-0047) les tiran cientos de casos en cada corrida;
+# esto les tira cientos de miles, guiado por la cobertura: el fuzzer guarda las
+# entradas que recorren código nuevo y las muta.
+#
+# Corre con Python 3.14 porque Atheris todavía no publica paquetes para 3.15.
+# El dominio de la importación usa solo la biblioteca estándar, así que el
+# código que se prueba es el mismo que corre en producción.
+name: Fuzzing
+
+on:
+  pull_request:
+    paths:
+      - backend/src/rinde/imports/domain/**
+      - backend/src/rinde/shared/domain/**
+      - backend/fuzz/**
+      - .github/workflows/fuzzing.yml
+  push:
+    branches: [main]
+    paths:
+      - backend/src/rinde/imports/domain/**
+      - backend/src/rinde/shared/domain/**
+      - backend/fuzz/**
+      - .github/workflows/fuzzing.yml
+  # Una corrida larga por semana, aunque no cambie el código: cuanto más tiempo
+  # corre, más caminos raros encuentra.
+  schedule:
+    - cron: "41 7 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzzing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: Fuzzing (${{ matrix.lector }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lector: [csv, macro_pdf]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      # Atheris va fijado con el hash de cada paquete: se instala ese archivo
+      # exacto o nada. Dependabot lo actualiza (pip, /backend/fuzz).
+      - name: Instalar Python 3.14 y Atheris
+        run: |
+          uv venv --python 3.14 "$RUNNER_TEMP/fuzz-venv"
+          uv pip install --python "$RUNNER_TEMP/fuzz-venv" --require-hashes -r fuzz/requirements.txt
+
+      # Dos minutos en cada cambio y quince en la corrida semanal. Arranca de
+      # las semillas de fuzz/seeds y escribe lo que descubre en corpus/. Si
+      # encuentra una entrada que rompe el lector, la deja en crashes/ y el
+      # job falla.
+      - name: Correr el fuzzer
+        env:
+          SEGUNDOS: ${{ github.event_name == 'schedule' && '900' || '120' }}
+          LECTOR: ${{ matrix.lector }}
+          PYTHONPATH: src:fuzz
+        run: |
+          mkdir -p corpus crashes
+          "$RUNNER_TEMP/fuzz-venv/bin/python" "fuzz/fuzz_${LECTOR}.py" corpus "fuzz/seeds/${LECTOR}" \
+            -max_total_time="$SEGUNDOS" -timeout=10 -rss_limit_mb=2048 \
+            -artifact_prefix=crashes/ -print_final_stats=1
+
+      - name: Guardar las entradas que rompieron el lector
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzzing-${{ matrix.lector }}
+          path: backend/crashes/
+          retention-days: 30

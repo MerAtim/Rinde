@@ -49,11 +49,12 @@ flowchart LR
 * Every screen passes axe-core against WCAG 2.2 A and AA, in both themes, on mobile and desktop.
 * Performance budgets: the dashboard API under 300 ms at p95 with 50,000 transactions, and Lighthouse limits on the sign in page over slow 4G. CI fails if one is exceeded.
 * Property based tests with Hypothesis feed random files to the CSV and PDF importers.
+* Coverage guided fuzzing with Atheris runs hundreds of thousands of inputs against each importer on every change to them and weekly.
 * CodeQL, dependency audits, Trivy image scanning, gitleaks and OpenSSF Scorecard. The deployed image is signed with Sigstore, with SLSA provenance and a CycloneDX SBOM, and CD verifies the signature before migrating.
 * Daily encrypted database backups, each restored into an empty database before being kept.
 * Numbered releases (SemVer) computed from the commits by release-please, each with its [changelog](CHANGELOG.md) entry and a Sigstore signed source archive.
 * A STRIDE [threat model](docs/modelo-de-amenazas.md) with accepted risks and what would close them.
-* 48 [architecture decision records](docs/adr/README.md), each with its alternatives and trade-offs.
+* 49 [architecture decision records](docs/adr/README.md), each with its alternatives and trade-offs.
 
 Vulnerabilities are reported privately, as explained in [SECURITY.md](SECURITY.md).
 

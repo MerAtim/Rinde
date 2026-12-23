@@ -107,6 +107,8 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   código, nunca datos; sin red abre y avisa que no hay conexión (ADR-0039)
 * [x] Lista de componentes (SBOM) y firma de la imagen con Sigstore, con procedencia
   SLSA; el CD verifica las firmas antes de migrar y desplegar (ADR-0043)
+* [x] Fuzzing continuo de los lectores de la importación con Atheris, guiado por la
+  cobertura y a partir de semillas válidas (ADR-0049)
 
 ## Después (solo si hay tiempo)
 * Ingreso con Google y Microsoft por OpenID Connect (código con PKCE, validado en el

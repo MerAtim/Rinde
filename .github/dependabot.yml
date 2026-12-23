@@ -49,6 +49,16 @@ updates:
         update-types:
           - version-update:semver-major
 
+  # Atheris, para el fuzzing (ADR-0049): fuera del proyecto de uv porque corre
+  # con Python 3.14. Dependabot actualiza la versión y los hashes juntos.
+  - package-ecosystem: pip
+    directory: /backend/fuzz
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+
   # Todo el frontend va en el PR del grupo, como antes iba en el grupo `frontend`
   # de npm. El horario y el mensaje de commit se definen en el grupo.
   - package-ecosystem: npm
