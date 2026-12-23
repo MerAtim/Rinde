@@ -79,6 +79,9 @@ select = [
 "tests/**" = ["S101", "S105", "S106", "PLR2004", "PLR0913", "PLR0917"]
 # Alembic nombra las migraciones con la fecha al principio: no son módulos importables.
 "migrations/versions/**" = ["N999"]
+# Un arnés de fuzzing señala la falla con assert: el fuzzer la toma como un
+# hallazgo y guarda la entrada (ADR-0049). Corre sin -O, como los tests.
+"fuzz/**" = ["S101"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["rinde", "tests"]
@@ -86,7 +89,13 @@ known-first-party = ["rinde", "tests"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "tests", "migrations"]
+files = ["src", "tests", "migrations", "fuzz"]
+
+# Atheris corre en el job de fuzzing con Python 3.14 y no está en este entorno
+# (ADR-0049); tampoco publica tipos. Sus llamadas quedan como Any.
+[[tool.mypy.overrides]]
+module = ["atheris"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

@@ -12,3 +12,6 @@
 *.webp binary
 *.woff binary
 *.woff2 binary
+
+# Semillas del fuzzing (ADR-0049): bytes exactos, sin conversión de fin de línea.
+backend/fuzz/seeds/** binary
