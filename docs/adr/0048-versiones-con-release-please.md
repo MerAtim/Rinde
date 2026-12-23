@@ -43,6 +43,7 @@ Restricciones:
 * El CHANGELOG lista solo `feat`, `fix`, `perf` y `revert`, con títulos en español. El resto (documentación, pruebas, CI, dependencias) queda en el historial de commits.
 * Cada Release lleva el código fuente empaquetado y su firma de Sigstore (`.sigstore.json`), con la procedencia SLSA de este workflow, igual que la imagen (ADR-0043). Se verifica con `gh attestation verify rinde-vX.Y.Z.tar.gz --repo MerAtim/Rinde`.
 * Los secretos de la App (`VERSIONES_APP_CLIENT_ID` y `VERSIONES_APP_PRIVATE_KEY`) viven en el entorno `versiones`, que solo acepta `main`. `GITHUB_TOKEN` sigue en solo lectura: lo que escribe lo hace la App, con un token de una hora pedido con los permisos justos para cada paso.
+* Para fijar el número de una versión (por ejemplo, la primera, si solo entraron commits que no van al CHANGELOG), un commit lleva en su pie la línea `Release-As: X.Y.Z`. Ese commit tiene que cambiar algún archivo: la integración por rebase descarta los commits vacíos, y la marca no llega a `main`.
 * Las excepciones a las convenciones son las mismas que con Dependabot: la rama `release-please--branches--main` tiene el nombre que fija la herramienta, y los commits de la App, como los de cualquier bot, no pasan por el validador de mensajes.
 
 ## Consecuencias
