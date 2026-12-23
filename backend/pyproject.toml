@@ -1,6 +1,6 @@
 [project]
 name = "rinde"
-version = "0.1.0"
+version = "1.0.0"
 description = "API de Rinde: finanzas personales para Argentina y LatAm."
 requires-python = ">=3.15"
 dependencies = [
