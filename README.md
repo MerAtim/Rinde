@@ -130,6 +130,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Dashboard con 50.000 movimientos | p95 de 180 ms, con un límite de 300 ms | Una prueba lo mide en cada cambio y deja el número en el resumen de la corrida |
 | Carga del ingreso en un celular con 4G lenta | Rendimiento 97, LCP 2,5 s, CLS 0,02 y 227 kB de JavaScript, con límites de 90, 3 s, 0,1 y 250 kB | Lighthouse en cada cambio; la CI falla si se pasa un límite ([ADR-0046](docs/adr/0046-presupuesto-de-rendimiento.md)) |
 | Archivos importados al azar | Los lectores de CSV y de PDF reciben archivos generados por Hypothesis y solo pueden responder con un extracto o con un error con su código, nunca con un 500 | En cada cambio, en la CI ([ADR-0047](docs/adr/0047-tope-de-montos-guardados.md)) |
+| Fuzzing | Atheris le tira cientos de miles de archivos a cada lector de la importación, guiado por la cobertura, a partir de semillas válidas | Dos minutos en cada cambio de la importación y quince por semana ([ADR-0049](docs/adr/0049-fuzzing-con-atheris.md)) |
 | Una cuenta demo | 127 filas y 34 kB | Una prueba falla si pasa de 100 kB |
 | Acceso a datos ajenos | Ningún endpoint lo permite | Una prueba recorre todas las rutas: sin sesión dan 401, con recursos de otra persona dan 404 |
 | Dependencias e imágenes | Auditadas todos los días | Si aparece una vulnerabilidad, se abre un issue solo |
@@ -138,7 +139,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Seguridad de la cadena de suministro | OpenSSF Scorecard: acciones fijadas, permisos del token, protección de main, revisión, dependencias y firmas, con un puntaje de 0 a 10 | En cada cambio a main y una vez por semana; el resultado se publica firmado (insignia de arriba) y los hallazgos van a la pestaña Security |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
-| Decisiones | 48 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
+| Decisiones | 49 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
 Los números de tiempo son de una corrida local; los de la CI quedan en cada corrida.
 
