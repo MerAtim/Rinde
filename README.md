@@ -1,6 +1,7 @@
 # Rinde
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MerAtim/Rinde/badge)](https://scorecard.dev/viewer/?uri=github.com/MerAtim/Rinde)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18496/badge)](https://www.bestpractices.dev/projects/18496)
 
 **Español** · [English](README.en.md)
 
@@ -138,6 +139,7 @@ El navegador ve un único origen, así que no hace falta CORS y la política de 
 | Versiones | Numeradas con SemVer a partir de los commits, con su [CHANGELOG](CHANGELOG.md) y el código fuente firmado en cada Release | release-please abre el PR de versión, que pasa por la CI como cualquier otro ([ADR-0048](docs/adr/0048-versiones-con-release-please.md)) |
 | Análisis estático de seguridad | CodeQL sobre Python, TypeScript y los workflows, con las reglas extendidas de seguridad | En cada cambio y una vez por semana; los hallazgos van a la pestaña Security |
 | Seguridad de la cadena de suministro | OpenSSF Scorecard: acciones fijadas, permisos del token, protección de main, revisión, dependencias y firmas, con un puntaje de 0 a 10 | En cada cambio a main y una vez por semana; el resultado se publica firmado (insignia de arriba) y los hallazgos van a la pestaña Security |
+| Buenas prácticas de OpenSSF | Insignia passing: reporte de errores y de vulnerabilidades, política de tests, análisis estático y dinámico, criptografía y entrega segura | Cuestionario autoevaluado y público, con la justificación de cada criterio ([bestpractices.dev](https://www.bestpractices.dev/projects/18496)) |
 | Respaldos de la base | Uno por día, guardado 90 días y cifrado | Cada copia se restaura en una base vacía antes de guardarse; si falla, se abre un issue ([docs/respaldos.md](docs/respaldos.md)) |
 | Decisiones | 49 ADR, con alternativas y costos | [docs/adr](docs/adr/README.md) |
 
