@@ -75,6 +75,10 @@ docker compose up --build
 
 `RINDE_TWO_FACTOR_KEY` can be generated with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. The app is served at http://localhost:8080. Development commands are listed in the [Spanish README](README.md#desarrollo).
 
+## Contributing
+
+Issues and pull requests are welcome. The contribution guide, including the test policy, is in Spanish: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [MIT](LICENSE).
