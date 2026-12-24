@@ -90,6 +90,7 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   esquiva los límites por dirección (ADR-0032)
 * [x] Análisis estático de seguridad con CodeQL en Python, TypeScript y workflows
 * [x] Puntaje de la cadena de suministro con OpenSSF Scorecard, publicado con insignia
+* [x] Insignia passing de OpenSSF Best Practices
 * [x] Respaldo diario de la base fuera de Neon, probado y cifrado, con la guía para
   restaurarlo (ADR-0033)
 * [x] Borrar la cuenta con todos sus datos, confirmado con la contraseña (ADR-0034)

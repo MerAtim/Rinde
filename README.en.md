@@ -1,6 +1,7 @@
 # Rinde
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MerAtim/Rinde/badge)](https://scorecard.dev/viewer/?uri=github.com/MerAtim/Rinde)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18496/badge)](https://www.bestpractices.dev/projects/18496)
 
 [Español](README.md) · **English**
 
@@ -51,6 +52,7 @@ flowchart LR
 * Property based tests with Hypothesis feed random files to the CSV and PDF importers.
 * Coverage guided fuzzing with Atheris runs hundreds of thousands of inputs against each importer on every change to them and weekly.
 * CodeQL, dependency audits, Trivy image scanning, gitleaks and OpenSSF Scorecard. The deployed image is signed with Sigstore, with SLSA provenance and a CycloneDX SBOM, and CD verifies the signature before migrating.
+* OpenSSF Best Practices passing badge, with a public justification for each criterion.
 * Daily encrypted database backups, each restored into an empty database before being kept.
 * Numbered releases (SemVer) computed from the commits by release-please, each with its [changelog](CHANGELOG.md) entry and a Sigstore signed source archive.
 * A STRIDE [threat model](docs/modelo-de-amenazas.md) with accepted risks and what would close them.
