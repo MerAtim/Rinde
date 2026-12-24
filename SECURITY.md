@@ -24,9 +24,10 @@ Para que se pueda reproducir, incluí si podés:
 | Confirmación de que el reporte llegó | 5 días hábiles |
 | Evaluación inicial, con la gravedad según CVSS 4.0 | 10 días hábiles |
 | Corrección de una vulnerabilidad crítica o alta | 30 días corridos |
-| Corrección de una media o baja | 90 días corridos |
+| Corrección de una media | 60 días corridos |
+| Corrección de una baja | 90 días corridos |
 
-Rinde lo mantiene una sola persona, así que los plazos son los que se pueden cumplir. Si una corrección se demora, se avisa en el mismo reporte por qué y para cuándo.
+Rinde lo mantiene una sola persona, así que los plazos son los que se pueden cumplir. El de las medias sigue el criterio de OpenSSF Best Practices: ninguna vulnerabilidad media o más grave queda sin corregir más de 60 días desde que es pública. Si una corrección se demora, se avisa en el mismo reporte por qué y para cuándo.
 
 Cuando la corrección está en producción, se publica un aviso de seguridad en GitHub con los detalles y, si querés, con tu nombre. La publicación se coordina con quien reportó; si no se llega a un acuerdo, el aviso sale a los 90 días del reporte.
 
