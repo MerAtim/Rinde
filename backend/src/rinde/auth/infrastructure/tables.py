@@ -81,9 +81,9 @@ sessions = Table(
     CheckConstraint("expires_at > created_at", name="expires_after_created"),
 )
 
-# Actividad por dirección de origen. Se guarda la dirección en claro porque es
-# lo único que permite contarla, y se borra sola pasada la ventana más larga
-# (una hora): es el dato mínimo, por el tiempo mínimo.
+# Actividad por origen: la dirección IPv4 o el bloque /64 de la IPv6. Se guarda
+# en claro porque es lo único que permite contarla, y se borra sola pasada la
+# ventana más larga (una hora): es el dato mínimo, por el tiempo mínimo.
 client_activity = Table(
     "client_activity",
     metadata,

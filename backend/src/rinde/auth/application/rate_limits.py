@@ -7,9 +7,16 @@ el origen, y eso es lo que cuentan estos límites.
 
 Los topes son más altos que el de cada cuenta a propósito: detrás de una misma
 dirección puede haber muchas personas (una oficina, la red de un celular).
+
+En IPv6 se cuenta por bloque /64 y no por dirección: es lo mínimo que recibe una
+conexión (RFC 6177, RFC 7421), y quien lo tiene puede usar una dirección nueva
+en cada pedido. Hay proveedores que entregan bloques más grandes (/56 o /48), y
+con uno de esos todavía se puede rotar; agrupar más juntaría a personas de
+conexiones distintas. El límite por cuenta no depende de esto.
 """
 
 from datetime import timedelta
+from ipaddress import IPv4Address, IPv6Network, ip_address
 
 from rinde.auth.application.dependencies import AuthDependencies
 from rinde.auth.application.ports import ClientAction, SecurityEvent
@@ -28,11 +35,27 @@ DEMO_WINDOW = timedelta(hours=1)
 # Más allá de la ventana más larga, una fila ya no cuenta para nada.
 RETENTION = max(FAILURE_WINDOW, REGISTRATION_WINDOW, DEMO_WINDOW)
 
+IPV6_BLOCK_BITS = 64
+
 _LIMITS = {
     ClientAction.LOGIN_FAILURE: (MAX_FAILURES_PER_CLIENT, FAILURE_WINDOW),
     ClientAction.REGISTRATION: (MAX_REGISTRATIONS_PER_CLIENT, REGISTRATION_WINDOW),
     ClientAction.DEMO: (MAX_DEMOS_PER_CLIENT, DEMO_WINDOW),
 }
+
+
+def _origin(client: str) -> str:
+    """A quién se le cuenta: la dirección IPv4, o el bloque /64 de la IPv6.
+
+    Una IPv4 escrita como IPv6 (`::ffff:203.0.113.7`) se cuenta como IPv4. Todas
+    comparten el mismo /64, y agruparlas dejaría a una bloquear a las demás.
+    """
+    address = ip_address(client)
+    if isinstance(address, IPv4Address):
+        return str(address)
+    if address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    return str(IPv6Network((int(address), IPV6_BLOCK_BITS), strict=False))
 
 
 async def ensure_client_under_limit(
@@ -48,7 +71,7 @@ async def ensure_client_under_limit(
         return
     limit, window = _LIMITS[action]
     since = deps.services.clock.now() - window
-    if await deps.client_activity.count_since(action, client, since) >= limit:
+    if await deps.client_activity.count_since(action, _origin(client), since) >= limit:
         deps.services.security_log.record(
             SecurityEvent.RATE_LIMIT_EXCEEDED, action, limit, client=client
         )
@@ -67,5 +90,5 @@ async def record_client_action(
     if client is None:
         return
     now = deps.services.clock.now()
-    await deps.client_activity.record(action, client, now)
+    await deps.client_activity.record(action, _origin(client), now)
     await deps.client_activity.purge_before(now - RETENTION)

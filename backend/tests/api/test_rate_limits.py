@@ -88,6 +88,52 @@ def test_the_limit_follows_the_client_and_not_the_whole_service(client: TestClie
     assert innocent.status_code == status.HTTP_401_UNAUTHORIZED
 
 
+def _from(address: str) -> dict[str, str]:
+    return {**CSRF, "CF-Connecting-IP": address}
+
+
+def _try_once(client: TestClient, address: str, username: str = "una-mas") -> int:
+    response = client.post(
+        "/api/auth/login",
+        json={"username": username, "password": "una frase cualquiera"},
+        headers=_from(address),
+    )
+    return response.status_code
+
+
+def test_rotating_ipv6_addresses_inside_one_block_does_not_avoid_the_limit(
+    client: TestClient,
+) -> None:
+    """Una conexión IPv6 recibe un /64 entero: cambiar de dirección es gratis."""
+    for number in range(MAX_FAILURES_PER_CLIENT):
+        # Una cuenta distinta cada vez: ninguna llega a su propio límite.
+        attempt = _try_once(client, f"2001:db8:0:1::{number + 1:x}", f"victima{number}")
+        assert attempt == status.HTTP_401_UNAUTHORIZED
+
+    assert _try_once(client, "2001:db8:0:1:ffff::1") == status.HTTP_429_TOO_MANY_REQUESTS
+    # El bloque de al lado es de otra conexión.
+    assert _try_once(client, "2001:db8:0:2::1") == status.HTTP_401_UNAUTHORIZED
+
+
+def test_ipv4_written_as_ipv6_counts_as_the_same_ipv4_and_not_as_one_block(
+    client: TestClient,
+) -> None:
+    """Todas las IPv4 escritas así caen en un mismo /64: agruparlas bloquearía a todos."""
+    _spray(client, MAX_FAILURES_PER_CLIENT, _from("::ffff:203.0.113.7"))
+
+    assert _try_once(client, "203.0.113.7") == status.HTTP_429_TOO_MANY_REQUESTS
+    assert _try_once(client, "::ffff:198.51.100.4") == status.HTTP_401_UNAUTHORIZED
+
+
+def test_the_limit_stores_the_block_and_not_the_full_ipv6_address(
+    client: TestClient, auth: InMemoryAuthUnitFactory
+) -> None:
+    _spray(client, 1, _from("2001:db8:0:1:aaaa:bbbb:cccc:dddd"))
+
+    assert "2001:db8:0:1::/64" in str(auth.client_activity.events)
+    assert "aaaa" not in str(auth.client_activity.events)
+
+
 def test_creating_accounts_in_bulk_from_one_client_is_blocked(client: TestClient) -> None:
     for number in range(MAX_REGISTRATIONS_PER_CLIENT):
         created = client.post(
