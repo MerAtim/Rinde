@@ -69,6 +69,16 @@ class TwoFactorCodeInvalidError(AuthError):
     code = "TWO_FACTOR_CODE_INVALID"
 
 
+class TwoFactorLockedError(AuthError):
+    """Demasiados códigos equivocados en un día: no se prueba ninguno más (ADR-0050)."""
+
+    code = "TWO_FACTOR_LOCKED"
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(self.code)
+        self.retry_after_seconds = retry_after_seconds
+
+
 class TwoFactorAlreadyEnabledError(AuthError):
     code = "TWO_FACTOR_ALREADY_ENABLED"
 

@@ -56,7 +56,7 @@ flowchart LR
 * Daily encrypted database backups, each restored into an empty database before being kept.
 * Numbered releases (SemVer) computed from the commits by release-please, each with its [changelog](CHANGELOG.md) entry and a Sigstore signed source archive.
 * A STRIDE [threat model](docs/modelo-de-amenazas.md) with accepted risks and what would close them.
-* 49 [architecture decision records](docs/adr/README.md), each with its alternatives and trade-offs.
+* 50 [architecture decision records](docs/adr/README.md), each with its alternatives and trade-offs.
 
 Vulnerabilities are reported privately, as explained in [SECURITY.md](SECURITY.md).
 

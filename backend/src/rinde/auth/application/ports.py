@@ -52,6 +52,14 @@ class UserRepository(Protocol):
         """
         ...
 
+    async def lock_two_factor(self, user_id: UUID) -> None:
+        """Hasta el final de la transacción, nadie más prueba un código de esta cuenta.
+
+        Sin esto, muchos pedidos a la vez leerían la misma cuenta de fallas y
+        pasarían todos el tope diario (ADR-0050).
+        """
+        ...
+
     async def lock_demos(self) -> None:
         """Hasta el final de la transacción, nadie más crea ni borra demos."""
         ...
@@ -95,6 +103,22 @@ class FailedAttemptRepository(Protocol):
     async def purge_before(self, cutoff: datetime) -> None:
         """Borra los intentos que ya no cuentan para ninguna ventana."""
         ...
+
+
+class TwoFactorFailureRepository(Protocol):
+    """Códigos equivocados del segundo factor activo, para el tope diario (ADR-0050).
+
+    Van aparte de los intentos fallidos del inicio de sesión porque duran más y
+    porque ingresar bien no los borra.
+    """
+
+    async def count_since(self, user_id: UUID, since: datetime) -> int: ...
+
+    async def record(self, user_id: UUID, at: datetime) -> None: ...
+
+    async def clear(self, user_id: UUID) -> None: ...
+
+    async def purge_before(self, cutoff: datetime) -> None: ...
 
 
 class ClientAction(StrEnum):
@@ -207,6 +231,7 @@ class SecurityEvent(StrEnum):
     TWO_FACTOR_ENABLED = "authn_mfa_enabled"
     TWO_FACTOR_DISABLED = "authn_mfa_disabled"
     TWO_FACTOR_FAILED = "authn_mfa_fail"
+    TWO_FACTOR_LOCKED = "authn_mfa_lock"
 
 
 class SecurityDetail(StrEnum):

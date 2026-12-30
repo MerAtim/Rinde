@@ -15,6 +15,7 @@ from rinde.auth.application.ports import (
     SecurityLog,
     SessionRepository,
     Transaction,
+    TwoFactorFailureRepository,
     UserRepository,
 )
 
@@ -40,6 +41,7 @@ class AuthDependencies:
     users: UserRepository
     sessions: SessionRepository
     failed_attempts: FailedAttemptRepository
+    two_factor_failures: TwoFactorFailureRepository
     client_activity: ClientActivityRepository
     transaction: Transaction
     services: AuthServices

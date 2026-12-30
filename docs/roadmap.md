@@ -104,6 +104,8 @@ Cada fase es un corte vertical desplegable. No se empieza una fase con la anteri
   la API; la CI corre todos los tests de integración con ese rol (ADR-0037)
 * [x] Verificación en dos pasos opcional con una app de autenticación (TOTP), con el
   secreto cifrado con AES-GCM y cada código de un solo uso (ADR-0038)
+* [x] Tope diario de códigos equivocados del segundo factor: 20 en 24 horas por cuenta,
+  con una alerta desde el primer pedido frenado (ADR-0050)
 * [x] App instalable (PWA): manifest, ícono y un service worker que guarda solo el
   código, nunca datos; sin red abre y avisa que no hay conexión (ADR-0039)
 * [x] Lista de componentes (SBOM) y firma de la imagen con Sigstore, con procedencia

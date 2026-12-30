@@ -46,6 +46,10 @@ CATALOG: dict[SecurityEvent, tuple[Level, str]] = {
         Level.WARN,
         "Código de verificación en dos pasos incorrecto",
     ),
+    SecurityEvent.TWO_FACTOR_LOCKED: (
+        Level.WARN,
+        "Tope diario de códigos de verificación alcanzado: se rechazó el pedido",
+    ),
 }
 
 

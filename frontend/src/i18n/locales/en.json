@@ -157,6 +157,7 @@
       "TWO_FACTOR_CODE_REQUIRED": "Enter the 6-digit code from your app.",
       "TWO_FACTOR_REQUIRED": "Enter the 6-digit code from your app.",
       "TWO_FACTOR_CODE_INVALID": "The code is wrong or was already used. Wait for the app to show the next one and try again.",
+      "TWO_FACTOR_LOCKED": "There were too many wrong codes in the last 24 hours, so we stopped accepting them. You can wait up to a day or recover the account with your recovery code. If it was not you, someone has your password: recover the account and choose a new one.",
       "TWO_FACTOR_ALREADY_ENABLED": "Two-step verification is already on.",
       "TWO_FACTOR_NOT_ENABLED": "Two-step verification is not on.",
       "TWO_FACTOR_SETUP_MISSING": "The setup was left halfway. Start again.",

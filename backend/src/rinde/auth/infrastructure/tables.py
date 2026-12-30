@@ -105,6 +105,18 @@ failed_login_attempts = Table(
     Index("ix_failed_login_attempts_username_attempted_at", "username", "attempted_at"),
 )
 
+# Códigos equivocados del segundo factor activo, para el tope diario (ADR-0050).
+# Se borran pasadas las 24 horas.
+two_factor_failures = Table(
+    "two_factor_failures",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("failed_at", DateTime(timezone=True), nullable=False),
+    Index("ix_two_factor_failures_user_id_failed_at", "user_id", "failed_at"),
+    Index("ix_two_factor_failures_failed_at", "failed_at"),
+)
+
 # Constancia de cada baja: solo el identificador y la fecha, ningún dato de la
 # persona. Sin clave foránea a propósito: la cuenta ya no existe. Si se restaura
 # un respaldo anterior a la baja, esta lista dice qué cuentas volver a borrar

@@ -88,6 +88,8 @@ class RecoverAccount:
             await deps.users.update_two_factor(
                 user.id, secret=None, pending_secret=None, last_step=None
             )
+        # Las fallas eran contra un secreto que ya no existe (ADR-0050).
+        await deps.two_factor_failures.clear(user.id)
         # La cuenta pudo estar comprometida: se cierran todas las sesiones abiertas.
         await deps.sessions.delete_all_for_user(user.id)
         await deps.failed_attempts.clear(username)

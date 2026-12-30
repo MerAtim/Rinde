@@ -97,6 +97,9 @@ RULES: tuple[Rule, ...] = (
     Rule("authn_login_fail", 30, "Inicios de sesión fallidos: fuerza bruta o rociado"),
     Rule("authn_login_lock", 5, "Pedidos contra cuentas bloqueadas por intentos fallidos"),
     Rule("authn_mfa_fail", 10, "Códigos de verificación en dos pasos incorrectos"),
+    # Uno solo ya avisa: para llegar hicieron falta la contraseña y 20 códigos
+    # equivocados en un día (ADR-0050).
+    Rule("authn_mfa_lock", 1, "Cuentas en el tope diario de códigos: alguien tiene la contraseña"),
     Rule("authn_reauth_fail", 10, "Contraseñas incorrectas al confirmar una operación sensible"),
     Rule("authn_password_change_fail", 3, "Códigos de recuperación incorrectos"),
     Rule("excess_rate_limit_exceeded", 20, "Pedidos frenados por el tope por dirección"),

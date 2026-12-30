@@ -1,12 +1,13 @@
 """Repositorios de autenticación contra PostgreSQL real. Cada test se deshace al terminar."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
@@ -19,8 +20,10 @@ from rinde.auth.infrastructure.repositories import (
     SqlAlchemyClientActivityRepository,
     SqlAlchemyFailedAttemptRepository,
     SqlAlchemySessionRepository,
+    SqlAlchemyTwoFactorFailureRepository,
     SqlAlchemyUserRepository,
 )
+from rinde.auth.infrastructure.tables import two_factor_failures
 from rinde.auth.infrastructure.tables import users as users_table
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -253,6 +256,71 @@ async def test_no_step_is_claimed_without_an_active_second_factor(session: Async
     await users.add(user)
 
     assert not await users.claim_totp_step(user.id, 1)
+
+
+async def test_two_factor_failures_are_counted_purged_and_cleared(session: AsyncSession) -> None:
+    """ADR-0050: por cuenta y dentro de la ventana."""
+    users = SqlAlchemyUserRepository(session)
+    failures = SqlAlchemyTwoFactorFailureRepository(session)
+    user, stranger = _user(), _user("otra.persona")
+    await users.add(user)
+    await users.add(stranger)
+    for owner, at in (
+        (user, NOW - timedelta(hours=25)),
+        (user, NOW - timedelta(hours=1)),
+        (user, NOW),
+        (stranger, NOW),
+    ):
+        await failures.record(owner.id, at)
+
+    assert await failures.count_since(user.id, NOW - timedelta(hours=24)) == 2
+    assert await failures.count_since(user.id, NOW - timedelta(days=2)) == 3
+
+    await failures.purge_before(NOW - timedelta(hours=24))
+    assert await failures.count_since(user.id, NOW - timedelta(days=2)) == 2
+
+    await failures.clear(user.id)
+    assert await failures.count_since(user.id, NOW - timedelta(days=2)) == 0
+    assert await failures.count_since(stranger.id, NOW - timedelta(days=2)) == 1
+
+
+async def test_simultaneous_codes_cannot_slip_past_the_cap(database_url: str) -> None:
+    """ADR-0050: con el candado, de diez pedidos a la vez entran solo los que faltan."""
+    engine = create_async_engine(database_url, pool_size=10)
+    user = _user(f"carrera-{uuid4().hex[:8]}")
+    cap = 3
+
+    async def attempt() -> bool:
+        async with AsyncSession(engine) as db_session:
+            failures = SqlAlchemyTwoFactorFailureRepository(db_session)
+            await SqlAlchemyUserRepository(db_session).lock_two_factor(user.id)
+            if await failures.count_since(user.id, NOW) >= cap:
+                return False
+            # Le da tiempo a los demás de llegar a la misma cuenta.
+            await asyncio.sleep(0.02)
+            await failures.record(user.id, NOW)
+            await db_session.commit()
+            return True
+
+    try:
+        async with AsyncSession(engine) as db_session:
+            await SqlAlchemyUserRepository(db_session).add(user)
+            await db_session.commit()
+
+        allowed = await asyncio.gather(*(attempt() for _ in range(10)))
+
+        assert sum(allowed) == cap
+        async with engine.connect() as connection:
+            stored = await connection.execute(
+                select(func.count())
+                .select_from(two_factor_failures)
+                .where(two_factor_failures.c.user_id == user.id)
+            )
+            assert stored.scalar_one() == cap
+    finally:
+        async with engine.begin() as connection:
+            await connection.execute(delete(users_table).where(users_table.c.id == user.id))
+        await engine.dispose()
 
 
 async def test_other_sessions_close_and_the_current_one_stays(session: AsyncSession) -> None:

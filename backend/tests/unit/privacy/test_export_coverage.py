@@ -211,6 +211,8 @@ LEFT_OUT: dict[str, dict[str, str]] = {
 TABLES_LEFT_OUT: dict[str, str] = {
     "sessions": "credenciales técnicas de cada sesión abierta (el hash del token y sus "
     "fechas): exportarlas no le dice nada a la persona y ayudaría a un atacante",
+    "two_factor_failures": "registro de seguridad: solo cuándo falló un código del segundo "
+    "factor; se purga a las 24 horas",
     "idempotency_keys": "claves técnicas para no registrar dos veces el mismo pedido; vencen "
     "solas y lo que crearon ya está en su sección",
 }
