@@ -2,6 +2,13 @@
 
 Lo escribe release-please a partir de los commits: las funcionalidades, las correcciones, el rendimiento y las reversiones. Cada versión tiene su tag y su Release firmada en GitHub ([ADR-0048](docs/adr/0048-versiones-con-release-please.md)).
 
+## [1.1.1](https://github.com/MerAtim/Rinde/compare/v1.1.0...v1.1.1) (2026-12-30)
+
+
+### Correcciones
+
+* **auth:** contar los límites por bloque /64 en IPv6 ([0b2c7cd](https://github.com/MerAtim/Rinde/commit/0b2c7cd3ae1c4b42785b5431d1ddd47e44a3170d))
+
 ## [1.1.0](https://github.com/MerAtim/Rinde/compare/v1.0.0...v1.1.0) (2026-12-30)
 
 
