@@ -87,6 +87,7 @@ S: suplantación. T: manipulación. R: repudio. I: revelación de información. 
 | | Amenaza | Control | Evidencia |
 | --- | --- | --- | --- |
 | S | Llamar directo a Render e inventar la dirección de origen para esquivar los límites | La API rechaza todo pedido sin el secreto que agrega el Worker, comparado en tiempo constante; se aceptan dos secretos para rotar sin cortar | `shared/api/origin.py`, `tests/api/test_origin.py`, [ADR-0032](adr/0032-secreto-entre-worker-y-api.md) |
+| S | Inventar la cabecera con la dirección de origen en un pedido que sí pasa por el Worker | El Worker la pisa con la dirección que informa Cloudflare, o la borra si no hay ninguna | `frontend/worker/proxy.ts`, `frontend/worker/proxy.test.ts`, [ADR-0051](adr/0051-direccion-del-visitante-desde-el-worker.md) |
 | I | El secreto de origen se filtra | Es un secreto del Worker (`wrangler secret`) y una variable de entorno de Render, nunca está en el repositorio; el escaneo de secretos corre en cada cambio | `frontend/worker/index.ts`, job "Escaneo de secretos" en `ci.yml` |
 
 ### API: autenticación y sesiones

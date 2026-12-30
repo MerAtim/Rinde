@@ -30,6 +30,16 @@ def _address(client: TestClient, headers: dict[str, str]) -> str | None:
     return address
 
 
+def test_the_address_from_the_worker_wins_over_cloudflare(client: TestClient) -> None:
+    """Desde un Worker, Cloudflare pone la misma dirección para todos (ADR-0051)."""
+    address = _address(
+        client,
+        {"X-Rinde-Client-IP": "203.0.113.7", "CF-Connecting-IP": "2a06:98c0:3600::103"},
+    )
+
+    assert address == "203.0.113.7"
+
+
 def test_cloudflare_wins_over_the_forwarded_chain(client: TestClient) -> None:
     """Cloudflare reescribe su cabecera en el borde; la otra la pone cualquiera."""
     address = _address(

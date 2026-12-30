@@ -1,6 +1,6 @@
 # ADR-0032: Solo el Worker habla con la API: un secreto compartido de origen
 
-* **Estado:** Aceptado
+* **Estado:** Aceptado. El supuesto sobre `CF-Connecting-IP`, corregido por [ADR-0051](0051-direccion-del-visitante-desde-el-worker.md)
 * **Fecha:** 2026-11-18
 
 ## Contexto

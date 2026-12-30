@@ -2,13 +2,17 @@
 
 La API corre detrás de dos saltos: el Worker de Cloudflare y el balanceador de
 Render. La dirección de la conexión es entonces la del último proxy y no sirve
-para contar nada. Cloudflare pone la del visitante en `CF-Connecting-IP` y la
-reescribe en su borde, así que quien pase por Cloudflare no puede falsearla.
+para contar nada. El Worker conoce la del visitante y la manda en
+`X-Rinde-Client-IP`, pisando la que el visitante haya escrito.
+
+`CF-Connecting-IP` no alcanza: en los pedidos que hace un Worker, Cloudflare la
+cambia por una dirección fija, y todos los visitantes parecerían uno solo
+(ADR-0051).
 
 El origen de Render es alcanzable desde internet, y quien lo llamara directo
 podría inventar la cabecera. Por eso en producción la API solo atiende pedidos
 que traen el secreto que agrega el Worker (ADR-0032): la cabecera solo puede
-venir de Cloudflare.
+venir del Worker.
 
 La dirección se valida antes de usarla: es un dato que viene de afuera y termina
 en la base, así que se trata como cualquier otra entrada no confiable.
@@ -24,7 +28,7 @@ from fastapi import Depends, Request
 
 # En orden de confianza. X-Forwarded-For puede traer una cadena de direcciones
 # separadas por coma; la primera es la del cliente.
-FORWARDED_HEADERS = ("cf-connecting-ip", "x-forwarded-for")
+FORWARDED_HEADERS = ("x-rinde-client-ip", "cf-connecting-ip", "x-forwarded-for")
 
 
 def _parse(value: str) -> str | None:
