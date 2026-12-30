@@ -159,7 +159,7 @@ async def _user_id(engine: AsyncEngine, username: str) -> UUID:
 
 
 async def test_the_export_has_every_row_of_the_person_and_none_of_another(
-    database_url: str, engine: AsyncEngine
+    database_url: str, engine: AsyncEngine, client_address: str
 ) -> None:
     no_network = _NoNetwork()
     sessions = async_sessionmaker(engine, expire_on_commit=False)
@@ -167,8 +167,7 @@ async def test_the_export_has_every_row_of_the_person_and_none_of_another(
         Settings(environment="test", database_url=SecretStr(database_url)),
         rates_factory=SqlAlchemyRatesUnitFactory(sessions, no_network, no_network, SystemClock()),
     )
-    origin = f"192.0.2.{uuid4().int % 254 + 1}"
-    transport = httpx.ASGITransport(app=app, client=(origin, 50000))
+    transport = httpx.ASGITransport(app=app, client=(client_address, 50000))
     created: list[UUID] = []
     async with (
         app.router.lifespan_context(app),

@@ -8,7 +8,7 @@ participa: las cotizaciones fallan a propósito, como si la fuente estuviera ca�
 import time
 from collections.abc import AsyncIterator
 from datetime import timedelta
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import httpx
 import pytest
@@ -79,7 +79,7 @@ async def _demo_id(engine: AsyncEngine, username: str) -> UUID:
 
 
 async def test_a_demo_is_small_and_leaves_with_everything_when_it_expires(
-    database_url: str, engine: AsyncEngine
+    database_url: str, engine: AsyncEngine, client_address: str
 ) -> None:
     clock = SystemClock()
     no_network = _NoNetwork()
@@ -89,10 +89,7 @@ async def test_a_demo_is_small_and_leaves_with_everything_when_it_expires(
             async_sessionmaker(engine, expire_on_commit=False), no_network, no_network, clock
         ),
     )
-    # Una dirección distinta en cada corrida (RFC 5737): el límite por origen
-    # queda guardado en la base entre corridas.
-    origin = f"192.0.2.{uuid4().int % 254 + 1}"
-    transport = httpx.ASGITransport(app=app, client=(origin, 50000))
+    transport = httpx.ASGITransport(app=app, client=(client_address, 50000))
     created: list[UUID] = []
     async with (
         app.router.lifespan_context(app),
