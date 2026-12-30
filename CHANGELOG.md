@@ -2,6 +2,18 @@
 
 Lo escribe release-please a partir de los commits: las funcionalidades, las correcciones, el rendimiento y las reversiones. Cada versión tiene su tag y su Release firmada en GitHub ([ADR-0048](docs/adr/0048-versiones-con-release-please.md)).
 
+## [1.1.0](https://github.com/MerAtim/Rinde/compare/v1.0.0...v1.1.0) (2026-12-30)
+
+
+### Funcionalidades
+
+* **auth:** limitar a 20 por día los códigos equivocados ([5290920](https://github.com/MerAtim/Rinde/commit/5290920a34edd75fb193a2a9224081b16997c038))
+
+
+### Correcciones
+
+* **deps:** corregir minimatch por una vulnerabilidad ([1efe7aa](https://github.com/MerAtim/Rinde/commit/1efe7aa88a5389697494e3bb38db8f690e26640f))
+
 ## 1.0.0 (2026-12-23)
 
 
