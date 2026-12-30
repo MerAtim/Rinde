@@ -11,6 +11,13 @@ const DEFAULT_HEADERS: Readonly<Record<string, string>> = {
 export const ORIGIN_SECRET_HEADER = "X-Rinde-Origin";
 
 /**
+ * La dirección del visitante, para los límites y el registro de seguridad.
+ * `CF-Connecting-IP` no sirve para eso del otro lado: en los pedidos que hace un
+ * Worker, Cloudflare la cambia por una dirección fija (ADR-0051).
+ */
+export const CLIENT_ADDRESS_HEADER = "X-Rinde-Client-IP";
+
+/**
  * Render pone a Cloudflare delante de la API. Si ese borde decide pedir un
  * desafío (sobre todo al despertar un servicio dormido), contesta 429 con esta
  * cabecera y una página HTML: el pedido nunca llegó a la API. Un Worker no puede
@@ -55,6 +62,13 @@ export async function proxyToApi(
   const upstream = new Request(buildUpstreamUrl(request.url, apiOrigin), request);
   // set y no append: si el visitante mandó su propia cabecera, se pisa.
   upstream.headers.set(ORIGIN_SECRET_HEADER, originSecret);
+  const clientAddress = request.headers.get("CF-Connecting-IP");
+  if (clientAddress) {
+    upstream.headers.set(CLIENT_ADDRESS_HEADER, clientAddress);
+  } else {
+    // Sin dirección cierta no va ninguna: la que haya la escribió el visitante.
+    upstream.headers.delete(CLIENT_ADDRESS_HEADER);
+  }
   let upstreamResponse: Response;
   try {
     upstreamResponse = await fetch(upstream);

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 
-import { buildUpstreamUrl, ORIGIN_SECRET_HEADER, proxyToApi } from "./proxy";
+import { buildUpstreamUrl, CLIENT_ADDRESS_HEADER, ORIGIN_SECRET_HEADER, proxyToApi } from "./proxy";
 
 const API_ORIGIN = "https://rinde-api.example.com";
 const SECRET = "x".repeat(40);
@@ -73,6 +73,38 @@ describe("proxyToApi", () => {
 
     const forwarded = fetchMock.mock.calls[0]?.[0] as Request;
     expect(forwarded.headers.get(ORIGIN_SECRET_HEADER)).toBe(SECRET);
+  });
+
+  it("le manda a la API la dirección del visitante, y pisa la que él invente", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await proxyToApi(
+      new Request("https://rinde.example.dev/api/auth/login", {
+        headers: { "CF-Connecting-IP": "203.0.113.7", [CLIENT_ADDRESS_HEADER]: "198.51.100.4" },
+      }),
+      API_ORIGIN,
+      SECRET,
+    );
+
+    const forwarded = fetchMock.mock.calls[0]?.[0] as Request;
+    expect(forwarded.headers.get(CLIENT_ADDRESS_HEADER)).toBe("203.0.113.7");
+  });
+
+  it("si Cloudflare no informa la dirección, tampoco pasa la que invente el visitante", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await proxyToApi(
+      new Request("https://rinde.example.dev/api/auth/login", {
+        headers: { [CLIENT_ADDRESS_HEADER]: "198.51.100.4" },
+      }),
+      API_ORIGIN,
+      SECRET,
+    );
+
+    const forwarded = fetchMock.mock.calls[0]?.[0] as Request;
+    expect(forwarded.headers.has(CLIENT_ADDRESS_HEADER)).toBe(false);
   });
 
   it("sin secreto no reenvía nada y dice qué falta configurar", async () => {

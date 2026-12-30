@@ -33,7 +33,7 @@
 | [0029](0029-precio-del-bitcoin.md) | Precio del Bitcoin: Kraken con Bitstamp de respaldo, y conversión en dos pasos | Aceptado | 2026-11-16 |
 | [0030](0030-gastos-en-dolares-con-tarjeta.md) | Gastos en dólares con tarjeta: se valúan con el dólar de referencia, y el pago guarda lo que se pagó | Aceptado | 2026-11-17 |
 | [0031](0031-pdf-en-proceso-aislado.md) | La lectura de un PDF corre en un proceso aislado con topes | Aceptado | 2026-11-18 |
-| [0032](0032-secreto-entre-worker-y-api.md) | Solo el Worker habla con la API: un secreto compartido de origen | Aceptado | 2026-11-18 |
+| [0032](0032-secreto-entre-worker-y-api.md) | Solo el Worker habla con la API: un secreto compartido de origen | Aceptado, con un supuesto corregido por ADR-0051 | 2026-11-18 |
 | [0033](0033-respaldos-de-la-base.md) | Respaldo diario de la base, cifrado y probado, en GitHub Actions | Aceptado | 2026-11-21 |
 | [0034](0034-borrar-la-cuenta-y-exportar-los-datos.md) | Borrar la cuenta en el momento y exportar los datos en un JSON | Aceptado | 2026-11-21 |
 | [0035](0035-registro-de-eventos-de-seguridad.md) | Registro de eventos de seguridad en JSON, con el vocabulario de OWASP | Aceptado | 2026-11-22 |
@@ -52,3 +52,4 @@
 | [0048](0048-versiones-con-release-please.md) | Versiones numeradas con release-please y una GitHub App propia | Aceptado | 2026-12-22 |
 | [0049](0049-fuzzing-con-atheris.md) | Fuzzing de la importación con Atheris, en Python 3.14 | Aceptado | 2026-12-23 |
 | [0050](0050-tope-diario-del-segundo-factor.md) | Tope diario de códigos equivocados del segundo factor | Aceptado | 2026-12-29 |
+| [0051](0051-direccion-del-visitante-desde-el-worker.md) | El Worker le informa a la API la dirección del visitante | Aceptado | 2026-12-30 |
