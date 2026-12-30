@@ -10,8 +10,8 @@ La copia se cifra con OpenPGP, con una clave pública que está en [.github/resp
 
 Si se pierde la clave privada, las copias guardadas no se pueden abrir. Si se filtra, quien la tenga puede leer las copias de los últimos 90 días. Por eso:
 
-* La clave privada vive en un gestor de contraseñas y, si es posible, en una segunda copia fuera de línea.
-* La clave tiene frase de contraseña: un archivo robado no alcanza.
+* La clave privada vive en un gestor de contraseñas y en una segunda copia fuera de línea, guardada en otro lugar.
+* La clave tiene frase de contraseña: un archivo robado no alcanza. La frase se guarda aparte de las dos copias; junto a la clave, no protege nada.
 
 ### Generarla (una sola vez)
 
@@ -25,9 +25,31 @@ gpg --armor --export-secret-keys "Rinde respaldo" > rinde-respaldo-privada.asc
 
 El primer comando pide la frase de contraseña. El segundo deja la clave pública en el repositorio. El tercero exporta la privada: se guarda en el gestor de contraseñas y el archivo se borra.
 
+### Probar la segunda copia
+
+Una vez por año, y cada vez que cambia la clave, porque los medios de almacenamiento fallan con el tiempo. Se prueba en un llavero vacío y descartable: así se sabe que alcanza con la copia, sin ayuda de la clave que ya está en la máquina. En Git Bash, desde la raíz del repositorio:
+
+```bash
+PRUEBA=$(mktemp -d)
+gpg --homedir "$PRUEBA" --batch --import <ruta de la copia>/rinde-respaldo-privada.asc
+echo "la copia funciona" | gpg --homedir "$PRUEBA" --encrypt --recipient-file .github/respaldo/clave-publica.asc > "$PRUEBA/m.gpg"
+gpg --homedir "$PRUEBA" --decrypt "$PRUEBA/m.gpg"
+```
+
+El último comando pide la frase de contraseña, que se escribe leyéndola de donde está guardada, y tiene que mostrar `la copia funciona`. Al terminar se borra el llavero de prueba:
+
+```bash
+gpgconf --homedir "$PRUEBA" --kill all
+rm -rf "$PRUEBA"
+```
+
+| Fecha | Resultado |
+| --- | --- |
+| 2026-12-30 | La segunda copia se importó en un llavero vacío y descifró un mensaje cifrado con la clave pública del repositorio. |
+
 ### Cambiarla
 
-Si la privada se filtró o se perdió, se genera una nueva, se reemplaza `clave-publica.asc` por PR y se corre el workflow a mano. Si se filtró, las copias viejas cifradas con ella se borran desde la pestaña Actions.
+Si la privada se filtró o se perdió, se genera una nueva, se reemplaza `clave-publica.asc` por PR, se rehacen y se prueban las dos copias, y se corre el workflow a mano. Si se filtró, las copias viejas cifradas con ella se borran desde la pestaña Actions.
 
 ### La otra clave: la de la verificación en dos pasos
 
