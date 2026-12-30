@@ -67,7 +67,7 @@ async def _user_id(engine: AsyncEngine, username: str) -> UUID:
 
 
 async def test_deleting_an_account_leaves_no_row_of_it_and_keeps_the_others(
-    database_url: str, engine: AsyncEngine
+    database_url: str, engine: AsyncEngine, client_address: str
 ) -> None:
     no_network = _NoNetwork()
     app = create_app(
@@ -79,8 +79,7 @@ async def test_deleting_an_account_leaves_no_row_of_it_and_keeps_the_others(
             SystemClock(),
         ),
     )
-    origin = f"192.0.2.{uuid4().int % 254 + 1}"
-    transport = httpx.ASGITransport(app=app, client=(origin, 50000))
+    transport = httpx.ASGITransport(app=app, client=(client_address, 50000))
     created: list[UUID] = []
     async with (
         app.router.lifespan_context(app),

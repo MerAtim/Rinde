@@ -1,6 +1,10 @@
 import os
+from ipaddress import IPv6Address, IPv6Network
+from uuid import uuid4
 
 import pytest
+
+DOCUMENTATION_NETWORK = IPv6Network("2001:db8::/32")
 
 
 def _required(variable: str) -> str:
@@ -22,3 +26,16 @@ def database_url() -> str:
 def migrations_database_url() -> str:
     """La conexión del rol dueño del esquema, el de las migraciones."""
     return _required("RINDE_MIGRATIONS_DATABASE_URL")
+
+
+@pytest.fixture
+def client_address() -> str:
+    """Una dirección de origen que ninguna corrida anterior usó.
+
+    Los topes por dirección se guardan en la base una hora, y la base de tests
+    sobrevive entre corridas. Sale del rango IPv6 para documentación (RFC 3849):
+    sus 96 bits libres hacen despreciable una repetición. En los rangos IPv4 de
+    la RFC 5737 entran 254 direcciones, y se repetían.
+    """
+    offset = uuid4().int % DOCUMENTATION_NETWORK.num_addresses
+    return str(IPv6Address(int(DOCUMENTATION_NETWORK.network_address) + offset))

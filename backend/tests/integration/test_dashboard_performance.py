@@ -187,7 +187,7 @@ async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
 
 
 async def test_the_dashboard_answers_under_300_ms_at_p95(
-    database_url: str, engine: AsyncEngine
+    database_url: str, engine: AsyncEngine, client_address: str
 ) -> None:
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
     clock = SystemClock()
@@ -217,10 +217,6 @@ async def test_the_dashboard_answers_under_300_ms_at_p95(
     username = f"medicion_{uuid4().hex[:12]}"
     params = {"from": f"{first:%Y-%m}", "to": f"{last:%Y-%m}"}
 
-    # El registro tiene un límite por dirección que se guarda en la base: una
-    # dirección distinta en cada corrida (del rango para documentación, RFC
-    # 5737) evita chocar con corridas anteriores sin tocar la protección.
-    client_address = f"198.51.100.{uuid4().int % 254 + 1}"
     transport = httpx.ASGITransport(app=app, client=(client_address, 50000))
     # El transporte en memoria no corre el ciclo de vida: sin esto, la conexión
     # de la aplicación quedaría abierta al terminar.
