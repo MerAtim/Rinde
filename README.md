@@ -316,12 +316,14 @@ Cuando una vulnerabilidad está en una dependencia transitiva y el paquete que l
 trae todavía no admite la versión corregida, se fuerza con `overrides` en
 `frontend/package.json`, acotado al rango vulnerable. Overrides vigentes:
 
-* `minimatch` 10.x a `^11.0.10` por
+* `minimatch` 10.x a `^11.0.25` por
   [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) y,
   desde la 11.0.10, por
   [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
   [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) y
-  [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75).
+  [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75), y
+  desde la 11.0.25, por
+  [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr).
   ESLint ya pide `^11`; typescript-eslint todavía pide `^10`, y el lint, los
   tipos y los tests pasan con la 11. Se quita cuando typescript-eslint acepte
   `^11`.
