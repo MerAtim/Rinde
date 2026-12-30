@@ -8,6 +8,7 @@ import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
+from rinde.auth.application.two_factor import MAX_DAILY_CODE_FAILURES
 from rinde.auth.domain.totp import hotp, time_step
 from rinde.config import Settings
 from rinde.main import create_app
@@ -115,6 +116,22 @@ def test_once_enabled_the_session_says_so_and_login_asks_for_the_code(
     with_code = _login(client, _code(auth))
     assert with_code.status_code == status.HTTP_204_NO_CONTENT
     assert client.get("/api/auth/me").status_code == status.HTTP_200_OK
+
+
+def test_the_daily_cap_answers_429_with_its_own_code(
+    client: TestClient, auth: InMemoryAuthUnitFactory
+) -> None:
+    """ADR-0050. Con otro código que TOO_MANY_ATTEMPTS: la espera y la salida son otras."""
+    _enable(client, auth)
+    user_id = next(iter(auth.users.store))
+    auth.two_factor_failures.failures = [(user_id, auth.clock.now())] * MAX_DAILY_CODE_FAILURES
+
+    response = _login(client, _code(auth))
+
+    assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+    assert response.json() == {"code": "TWO_FACTOR_LOCKED"}
+    assert response.headers["retry-after"] == str(24 * 60 * 60)
+    assert "set-cookie" not in response.headers
 
 
 def test_disabling_asks_for_the_password_and_a_code(

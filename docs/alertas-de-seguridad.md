@@ -29,6 +29,7 @@ Qué hacer según lo que se ve:
 |---|---|---|
 | `authn_login_fail`, `authn_login_lock` | Los topes ya las frenan. Si sigue, bloquear la dirección en Cloudflare (Security, WAF, regla por IP). | Rociado distribuido. Activar el modo "Under Attack" de Cloudflare mientras dure. |
 | `authn_mfa_fail`, `authn_reauth_fail` | Alguien tiene la contraseña o una sesión de esa cuenta. No hay forma de avisarle (no hay email, ADR-0007): queda registrado y los topes frenan los códigos. | Igual, para cada cuenta. |
+| `authn_mfa_lock` | Alguien tiene la contraseña de esa cuenta y ya probó 20 códigos en un día. Los códigos quedan frenados hasta 24 horas ([ADR-0050](adr/0050-tope-diario-del-segundo-factor.md)). Bloquear la dirección en Cloudflare. | Igual, para cada cuenta. |
 | `authn_password_change_fail` | Alguien prueba códigos de recuperación. Bloquear la dirección en Cloudflare. | Activar "Under Attack". |
 | `origin_rejected` | Un escáner que encontró la dirección de Render. La API ya lo rechaza; sin acción si no sigue. | Ataque al origen, que no pasa por Cloudflare. Si satura la API, es el riesgo 5 del [modelo de amenazas](modelo-de-amenazas.md): lo cierra una instancia paga. |
 | `csrf_rejected` | Un cliente roto o un intento de CSRF. Revisar `request_uri`. | Revisar si hay un sitio que manda formularios a Rinde. |

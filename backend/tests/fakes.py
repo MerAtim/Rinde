@@ -171,6 +171,7 @@ class InMemoryUsers:
     def __init__(self) -> None:
         self.store: dict[UUID, User] = {}
         self.demo_locks = 0
+        self.two_factor_locks = 0
         self.deletions: list[tuple[UUID, datetime]] = []
 
     async def add(self, user: User) -> None:
@@ -217,6 +218,9 @@ class InMemoryUsers:
             return False
         self.store[user_id] = replace(user, totp_last_step=step)
         return True
+
+    async def lock_two_factor(self, user_id: UUID) -> None:
+        self.two_factor_locks += 1
 
     async def lock_demos(self) -> None:
         self.demo_locks += 1
@@ -271,6 +275,23 @@ class InMemoryFailedAttempts:
 
     async def purge_before(self, cutoff: datetime) -> None:
         self.attempts = [(who, at) for who, at in self.attempts if at >= cutoff]
+
+
+class InMemoryTwoFactorFailures:
+    def __init__(self) -> None:
+        self.failures: list[tuple[UUID, datetime]] = []
+
+    async def count_since(self, user_id: UUID, since: datetime) -> int:
+        return sum(1 for who, at in self.failures if who == user_id and at >= since)
+
+    async def record(self, user_id: UUID, at: datetime) -> None:
+        self.failures.append((user_id, at))
+
+    async def clear(self, user_id: UUID) -> None:
+        self.failures = [(who, at) for who, at in self.failures if who != user_id]
+
+    async def purge_before(self, cutoff: datetime) -> None:
+        self.failures = [(who, at) for who, at in self.failures if at >= cutoff]
 
 
 class InMemoryClientActivity:
@@ -342,6 +363,7 @@ class InMemoryAuthUnitFactory:
         self.users = InMemoryUsers()
         self.sessions = InMemorySessions()
         self.failed_attempts = InMemoryFailedAttempts()
+        self.two_factor_failures = InMemoryTwoFactorFailures()
         self.client_activity = InMemoryClientActivity()
         self.transaction = FakeTransaction()
         self.hasher = FakeHasher()
@@ -367,6 +389,7 @@ class InMemoryAuthUnitFactory:
                 users=self.users,
                 sessions=self.sessions,
                 failed_attempts=self.failed_attempts,
+                two_factor_failures=self.two_factor_failures,
                 client_activity=self.client_activity,
                 transaction=self.transaction,
                 services=self.services,

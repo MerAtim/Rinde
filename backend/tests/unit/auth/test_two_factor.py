@@ -9,13 +9,14 @@ import pytest
 from rinde.auth.application.dependencies import AuthDependencies
 from rinde.auth.application.ports import SecurityDetail, SecurityEvent
 from rinde.auth.application.sessions import hash_token
-from rinde.auth.application.two_factor import consume_code
+from rinde.auth.application.two_factor import MAX_DAILY_CODE_FAILURES, consume_code
 from rinde.auth.domain.errors import (
     InvalidCredentialsError,
     NotAuthenticatedError,
     TooManyAttemptsError,
     TwoFactorAlreadyEnabledError,
     TwoFactorCodeInvalidError,
+    TwoFactorLockedError,
     TwoFactorNotEnabledError,
     TwoFactorNotForDemoError,
     TwoFactorRequiredError,
@@ -235,6 +236,118 @@ async def test_wrong_codes_lock_the_account_like_wrong_passwords() -> None:
     assert factory.security_log.names().count(SecurityEvent.TWO_FACTOR_FAILED) == 10
 
 
+async def _fail_codes(factory: InMemoryAuthUnitFactory, times: int) -> None:
+    """Falla de a un código cada dos minutos: nunca llega al tope de 15 minutos."""
+    async with factory() as unit:
+        for _ in range(times):
+            factory.clock.advance(timedelta(minutes=2))
+            with pytest.raises(TwoFactorCodeInvalidError):
+                await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_wrong_code(factory))
+
+
+async def test_the_daily_cap_stops_even_the_right_code() -> None:
+    """ADR-0050: ir despacio esquiva el tope de 15 minutos, pero no el del día."""
+    factory = InMemoryAuthUnitFactory()
+    registration = await _with_two_factor(factory)
+    await _fail_codes(factory, MAX_DAILY_CODE_FAILURES)
+
+    async with factory() as unit:
+        with pytest.raises(TwoFactorLockedError) as locked:
+            await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_code(factory))
+        with pytest.raises(TwoFactorLockedError):
+            await unit.disable_two_factor.execute(registration.user.id, PASSPHRASE, _code(factory))
+
+    assert locked.value.retry_after_seconds == 24 * 60 * 60
+    last = factory.security_log.events[-1]
+    assert last.event == SecurityEvent.TWO_FACTOR_LOCKED
+    assert last.params == (registration.user.id, SecurityDetail.MAX_RETRIES)
+
+
+async def test_one_failure_below_the_daily_cap_still_lets_in() -> None:
+    factory = InMemoryAuthUnitFactory()
+    await _with_two_factor(factory)
+    await _fail_codes(factory, MAX_DAILY_CODE_FAILURES - 1)
+
+    async with factory() as unit:
+        assert await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_code(factory))
+    assert factory.users.two_factor_locks == MAX_DAILY_CODE_FAILURES
+
+
+async def test_the_daily_cap_lifts_after_a_day_and_old_failures_are_purged() -> None:
+    factory = InMemoryAuthUnitFactory()
+    await _with_two_factor(factory)
+    await _fail_codes(factory, MAX_DAILY_CODE_FAILURES)
+    factory.clock.advance(timedelta(hours=24, seconds=1))
+
+    async with factory() as unit:
+        assert await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_code(factory))
+    await _fail_codes(factory, 1)
+    assert len(factory.two_factor_failures.failures) == 1
+
+
+async def test_signing_in_does_not_reset_the_daily_count() -> None:
+    """Si lo reiniciara, cada ingreso del dueño le daría 20 intentos más al atacante."""
+    factory = InMemoryAuthUnitFactory()
+    await _with_two_factor(factory)
+    await _fail_codes(factory, MAX_DAILY_CODE_FAILURES - 1)
+
+    async with factory() as unit:
+        await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_code(factory))
+    await _fail_codes(factory, 1)
+
+    async with factory() as unit:
+        with pytest.raises(TwoFactorLockedError):
+            await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_code(factory))
+
+
+async def test_the_daily_cap_of_one_account_does_not_touch_another() -> None:
+    factory = InMemoryAuthUnitFactory()
+    await _with_two_factor(factory)
+    await _fail_codes(factory, MAX_DAILY_CODE_FAILURES)
+
+    async with factory() as unit:
+        other = await unit.register.execute("otra.cuenta", PASSPHRASE)
+        await unit.start_two_factor_setup.execute(other.user.id, PASSPHRASE)
+        await unit.enable_two_factor.execute(other.user.id, _code(factory), other.session_token)
+        factory.clock.advance(STEP)
+        assert await unit.login.execute("otra.cuenta", PASSPHRASE, two_factor_code=_code(factory))
+
+
+async def test_the_recovery_code_is_the_way_out_of_the_daily_cap() -> None:
+    factory = InMemoryAuthUnitFactory()
+    registration = await _with_two_factor(factory)
+    await _fail_codes(factory, MAX_DAILY_CODE_FAILURES)
+    factory.clock.advance(timedelta(minutes=15))
+
+    async with factory() as unit:
+        await unit.recover.execute("mechi", registration.recovery_code, NEW_PASSPHRASE)
+        assert await unit.login.execute("mechi", NEW_PASSPHRASE)
+    assert factory.two_factor_failures.failures == []
+
+
+async def test_disabling_it_forgets_the_failures_of_that_secret() -> None:
+    factory = InMemoryAuthUnitFactory()
+    registration = await _with_two_factor(factory)
+    await _fail_codes(factory, 3)
+
+    async with factory() as unit:
+        await unit.disable_two_factor.execute(registration.user.id, PASSPHRASE, _code(factory))
+    assert factory.two_factor_failures.failures == []
+
+
+async def test_wrong_codes_while_enabling_do_not_count_for_the_daily_cap() -> None:
+    factory = InMemoryAuthUnitFactory()
+
+    async with factory() as unit:
+        registration = await unit.register.execute("mechi", PASSPHRASE)
+        await unit.start_two_factor_setup.execute(registration.user.id, PASSPHRASE)
+        with pytest.raises(TwoFactorCodeInvalidError):
+            await unit.enable_two_factor.execute(
+                registration.user.id, _wrong_code(factory), registration.session_token
+            )
+    assert factory.two_factor_failures.failures == []
+
+
 async def test_a_malformed_code_is_rejected_without_counting() -> None:
     factory = InMemoryAuthUnitFactory()
     await _with_two_factor(factory)
@@ -245,6 +358,7 @@ async def test_a_malformed_code_is_rejected_without_counting() -> None:
                 await unit.login.execute("mechi", PASSPHRASE, two_factor_code="abc")
 
         assert await unit.login.execute("mechi", PASSPHRASE, two_factor_code=_code(factory))
+    assert factory.two_factor_failures.failures == []
 
 
 async def test_disabling_asks_for_the_password_and_a_code() -> None:
@@ -358,6 +472,7 @@ async def test_a_code_is_never_checked_against_an_account_without_a_second_facto
         users=factory.users,
         sessions=factory.sessions,
         failed_attempts=factory.failed_attempts,
+        two_factor_failures=factory.two_factor_failures,
         client_activity=factory.client_activity,
         transaction=factory.transaction,
         services=factory.services,

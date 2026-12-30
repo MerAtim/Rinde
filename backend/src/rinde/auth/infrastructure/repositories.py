@@ -16,6 +16,7 @@ from rinde.auth.infrastructure.tables import (
     client_activity,
     failed_login_attempts,
     sessions,
+    two_factor_failures,
     users,
 )
 
@@ -118,6 +119,13 @@ class SqlAlchemyUserRepository:
         )
         return result.first() is not None
 
+    async def lock_two_factor(self, user_id: UUID) -> None:
+        # FOR NO KEY UPDATE y no FOR UPDATE: frena a otro que pida el mismo
+        # candado, pero no a quien solo apunta a la cuenta con una clave foránea.
+        await self._session.execute(
+            select(users.c.id).where(users.c.id == user_id).with_for_update(key_share=True)
+        )
+
     async def lock_demos(self) -> None:
         await self._session.execute(select(func.pg_advisory_xact_lock(DEMO_LOCK)))
 
@@ -215,6 +223,37 @@ class SqlAlchemyFailedAttemptRepository:
     async def purge_before(self, cutoff: datetime) -> None:
         await self._session.execute(
             delete(failed_login_attempts).where(failed_login_attempts.c.attempted_at < cutoff)
+        )
+
+
+class SqlAlchemyTwoFactorFailureRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def count_since(self, user_id: UUID, since: datetime) -> int:
+        result = await self._session.execute(
+            select(func.count())
+            .select_from(two_factor_failures)
+            .where(
+                two_factor_failures.c.user_id == user_id,
+                two_factor_failures.c.failed_at >= since,
+            )
+        )
+        return int(result.scalar_one())
+
+    async def record(self, user_id: UUID, at: datetime) -> None:
+        await self._session.execute(
+            insert(two_factor_failures).values(user_id=user_id, failed_at=at)
+        )
+
+    async def clear(self, user_id: UUID) -> None:
+        await self._session.execute(
+            delete(two_factor_failures).where(two_factor_failures.c.user_id == user_id)
+        )
+
+    async def purge_before(self, cutoff: datetime) -> None:
+        await self._session.execute(
+            delete(two_factor_failures).where(two_factor_failures.c.failed_at < cutoff)
         )
 
 

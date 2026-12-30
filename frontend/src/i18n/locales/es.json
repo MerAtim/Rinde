@@ -157,6 +157,7 @@
       "TWO_FACTOR_CODE_REQUIRED": "Ingresá el código de 6 dígitos de tu app.",
       "TWO_FACTOR_REQUIRED": "Ingresá el código de 6 dígitos de tu app.",
       "TWO_FACTOR_CODE_INVALID": "El código no es correcto o ya se usó. Esperá a que la app muestre el siguiente y probá de nuevo.",
+      "TWO_FACTOR_LOCKED": "Hubo demasiados códigos equivocados en las últimas 24 horas y dejamos de aceptarlos. Podés esperar hasta un día o recuperar la cuenta con tu código de recuperación. Si no fuiste vos, alguien tiene tu contraseña: recuperá la cuenta y elegí otra.",
       "TWO_FACTOR_ALREADY_ENABLED": "La verificación en dos pasos ya está activa.",
       "TWO_FACTOR_NOT_ENABLED": "La verificación en dos pasos no está activa.",
       "TWO_FACTOR_SETUP_MISSING": "La activación quedó a medias. Empezá de nuevo.",

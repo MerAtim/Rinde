@@ -12,6 +12,7 @@ from rinde.auth.infrastructure.repositories import (
     SqlAlchemyFailedAttemptRepository,
     SqlAlchemySessionRepository,
     SqlAlchemyTransaction,
+    SqlAlchemyTwoFactorFailureRepository,
     SqlAlchemyUserRepository,
 )
 
@@ -32,6 +33,7 @@ class SqlAlchemyAuthUnitFactory:
                     users=SqlAlchemyUserRepository(session),
                     sessions=SqlAlchemySessionRepository(session),
                     failed_attempts=SqlAlchemyFailedAttemptRepository(session),
+                    two_factor_failures=SqlAlchemyTwoFactorFailureRepository(session),
                     client_activity=SqlAlchemyClientActivityRepository(session),
                     transaction=SqlAlchemyTransaction(session),
                     services=self._services,

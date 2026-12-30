@@ -123,6 +123,28 @@ describe("Ingresar", () => {
     );
   });
 
+  it("con el tope diario de códigos, explica la salida y deja recuperar la cuenta", async () => {
+    mockApi({
+      "GET /api/auth/me": jsonResponse(401, { code: "NOT_AUTHENTICATED" }),
+      "POST /api/auth/login": (init) =>
+        typeof init?.body === "string" && init.body.includes("two_factor_code")
+          ? jsonResponse(429, { code: "TWO_FACTOR_LOCKED" })
+          : jsonResponse(401, { code: "TWO_FACTOR_REQUIRED" }),
+    });
+    const { container } = renderWithProviders(<App />, { route: "/login" });
+    const user = userEvent.setup();
+
+    await signIn(PASSPHRASE);
+    await user.type(await screen.findByLabelText("Código de verificación"), "000000");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /demasiados códigos equivocados en las últimas 24 horas/,
+    );
+    expect(container.querySelector('a[href="/recover"]')).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
   it("si cambia el usuario, deja de pedir el código", async () => {
     mockApi({
       "GET /api/auth/me": jsonResponse(401, { code: "NOT_AUTHENTICATED" }),

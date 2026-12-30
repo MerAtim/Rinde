@@ -57,6 +57,14 @@ def test_below_every_threshold_there_is_no_alert() -> None:
     assert assessment.counts["authn_login_fail"] == 29
 
 
+def test_a_single_two_factor_lock_raises_an_alert() -> None:
+    """ADR-0050: para llegar ahí, alguien tuvo que tener la contraseña."""
+    assessment = assess(START, END, batch(line(f"authn_mfa_lock:{ACCOUNT},maxretries")))
+
+    [finding] = assessment.findings
+    assert (finding.event, finding.count, finding.threshold) == ("authn_mfa_lock", 1, 1)
+
+
 def test_reaching_a_threshold_raises_an_alert() -> None:
     assessment = assess(START, END, batch(*[line("authn_login_fail") for _ in range(30)]))
 
