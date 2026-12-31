@@ -2,6 +2,14 @@
 
 Lo escribe release-please a partir de los commits: las funcionalidades, las correcciones, el rendimiento y las reversiones. Cada versión tiene su tag y su Release firmada en GitHub ([ADR-0048](docs/adr/0048-versiones-con-release-please.md)).
 
+## [1.1.2](https://github.com/MerAtim/Rinde/compare/v1.1.1...v1.1.2) (2026-12-31)
+
+
+### Correcciones
+
+* **auth:** distinguir a cada visitante por su dirección real ([e2344f9](https://github.com/MerAtim/Rinde/commit/e2344f9130425b850d4815ec39eaab0845571396))
+* **deps:** corregir ws y js-yaml por vulnerabilidades ([117be5c](https://github.com/MerAtim/Rinde/commit/117be5c5c896ad28861a313bec66e27c07b7a1c7))
+
 ## [1.1.1](https://github.com/MerAtim/Rinde/compare/v1.1.0...v1.1.1) (2026-12-30)
 
 
