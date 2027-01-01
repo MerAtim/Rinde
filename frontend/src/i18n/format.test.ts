@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "./index";
 import {
@@ -17,6 +17,10 @@ function plain(value: string): string {
 }
 
 describe("Formato", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("usa el formato argentino: punto para miles y coma para decimales", () => {
     const { result } = renderHook(() => useMoneyFormatter());
 
@@ -42,10 +46,20 @@ describe("Formato", () => {
   });
 
   it("muestra la fecha de un movimiento sin correrla de día", () => {
+    // El año se omite si es el actual: con la fecha real, el test vence cada enero.
+    vi.setSystemTime(new Date("2026-10-15T12:00:00Z"));
     const { result } = renderHook(() => useShortDateFormatter());
 
     // Sin hora, una fecha ISO se interpreta en UTC: en Argentina sería el día anterior.
     expect(result.current("2026-09-01")).toBe("1 de septiembre");
+  });
+
+  it("agrega el año si el movimiento no es del año actual", () => {
+    vi.setSystemTime(new Date("2027-01-01T12:00:00Z"));
+    const { result } = renderHook(() => useShortDateFormatter());
+
+    expect(result.current("2026-12-31")).toBe("31 de diciembre de 2026");
+    expect(result.current("2027-01-01")).toBe("1 de enero");
   });
 
   it("acompaña al idioma elegido", async () => {
